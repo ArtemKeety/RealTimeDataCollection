@@ -1,0 +1,66 @@
+package service
+
+import (
+	"EnergyProject/internal/model"
+	"EnergyProject/internal/repo"
+	sh "EnergyProject/internal/schemes"
+	session "EnergyProject/internal/session_storage"
+	"context"
+)
+
+type IProfileService interface {
+	Create(ctx context.Context, profile *sh.CreateProfile) (*model.Profile, error)
+	Get(ctx context.Context, id int64) (*model.Profile, error)
+	CreateTokens(user *model.Profile) (*sh.AnswerTokens, error)
+	Exist(ctx context.Context, profile *sh.CreateProfile) (*model.Profile, error)
+	UpdateTokens(t *sh.Tokens) (*model.Profile, error)
+	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error)
+}
+
+type ICompanyService interface {
+	Create(ctx context.Context, ownerID int64, input *sh.CreateCompany) (*model.Company, error)
+	AddMember(ctx context.Context, isAdmin bool, profileID int64, input *sh.IncludeInCompany) error
+	Get(ctx context.Context, id int64, isAdmin bool, profileID int64) (*model.Company, error)
+	GetAll(ctx context.Context, cursor *sh.Cursor, admin bool, profileID int64) ([]model.Company, error)
+}
+
+type ITwinService interface {
+	Create(ctx context.Context, profileID int64, isAdmin bool, input *sh.CreateTwin) (*model.Twin, error)
+	GetAll(ctx context.Context, isAdmin bool, profileID int64, cursor *sh.Cursor) ([]model.Twin, error)
+	Get(ctx context.Context, isAdmin bool, profileID, twinID int64) (*model.Twin, error)
+	Delete(ctx context.Context, isAdmin bool, profileID, twinID int64) error
+}
+
+type IMeasurementService interface {
+	Create(ctx context.Context, isAdmin bool, input *sh.CreateMeasurement) (*model.Measurement, error)
+	Get(ctx context.Context, ID int64) (*model.Measurement, error)
+	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Measurement, error)
+	Update(ctx context.Context, isAdmin bool, m *model.Measurement) (*model.Measurement, error)
+	Delete(ctx context.Context, isAdmin bool, ID int64) error
+}
+
+type IGranularityService interface {
+	Create(ctx context.Context, isAdmin bool, input *sh.CreateGranularity) (*model.Granularity, error)
+	Get(ctx context.Context, ID int64) (*model.Granularity, error)
+	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Granularity, error)
+	Update(ctx context.Context, isAdmin bool, m *model.Granularity) (*model.Granularity, error)
+	Delete(ctx context.Context, isAdmin bool, ID int64) error
+}
+
+type Service struct {
+	Profile     IProfileService
+	Company     ICompanyService
+	Twin        ITwinService
+	Measurement IMeasurementService
+	Granularity IGranularityService
+}
+
+func NewService(r *repo.Repository, s *session.Storage, tr *repo.TransactionManager) *Service {
+	return &Service{
+		Profile:     NewProfileService(r, s, tr),
+		Company:     NewCompanyService(r, s, tr),
+		Twin:        NewTwinService(r, s, tr),
+		Measurement: NewMeasurementService(r, s, tr),
+		Granularity: NewGranularityService(r, s, tr),
+	}
+}
