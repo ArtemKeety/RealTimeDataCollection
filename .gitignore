@@ -1,4 +1,4 @@
-/.env
-/api.http
-/energy.db
-/tasks.txt
+*.env
+*.http
+*.db
+*.txt
