@@ -53,7 +53,7 @@ func (s *AuthSession) Check(ctx context.Context, meta, token string) (int64, err
 	}
 	value, ok := data[META]
 	if !ok {
-		return 0, fmt.Errorf("not meta data")
+		return 0, fmt.Errorf("Not found meta data")
 	}
 	if value != meta {
 		return 0, fmt.Errorf("not meta doesn`t equals")
