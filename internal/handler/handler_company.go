@@ -3,6 +3,7 @@ package handler
 import (
 	sh "EnergyProject/internal/schemes"
 	"EnergyProject/internal/service"
+	"EnergyProject/utils"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -24,11 +25,10 @@ func (h *CompanyHandler) Create(c fiber.Ctx) error {
 	if err := c.Bind().Body(input); err != nil {
 		return fiber.NewError(422, "not valid data")
 	}
-	id, ok := c.Locals(userID).(int64)
+	id, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
-		return fiber.NewError(400, "Not profile id")
+		return fiber.NewError(400, "Not profile_id")
 	}
-
 	company, err := h.service.Company.Create(c.Context(), id, input)
 	if err != nil {
 		return fiber.NewError(500, err.Error())
@@ -42,12 +42,12 @@ func (h *CompanyHandler) AddMember(c fiber.Ctx) error {
 		return fiber.NewError(422, "not valid data")
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -67,12 +67,12 @@ func (h *CompanyHandler) Get(c fiber.Ctx) error {
 		return fiber.NewError(422, err.Error())
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -98,12 +98,12 @@ func (h *CompanyHandler) GetAll(c fiber.Ctx) error {
 		cursor.Limit = 10
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}

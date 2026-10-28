@@ -11,6 +11,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+const (
+	UserID  = "id"
+	IsAdmin = "admin"
+	EXP     = "exp"
+)
+
 func GetHashPassword(s string) (string, error) {
 	hashed, err := bcrypt.GenerateFromPassword([]byte(s), bcrypt.DefaultCost)
 	if err != nil {
@@ -40,9 +46,9 @@ func CheckHash(s, hash string) bool {
 
 func GenerateToken(user *model.Profile, times time.Duration, secret string) (string, error) {
 	claims := jwt.MapClaims{
-		"id":    user.ID,
-		"admin": user.Admin,
-		"exp":   time.Now().Add(times).Unix(),
+		UserID:  user.ID,
+		IsAdmin: user.Admin,
+		EXP:     time.Now().Add(times).Unix(),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	t, err := token.SignedString([]byte(secret))

@@ -3,6 +3,7 @@ package handler
 import (
 	sh "EnergyProject/internal/schemes"
 	"EnergyProject/internal/service"
+	"EnergyProject/utils"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -27,12 +28,12 @@ func (h *TwinHandler) Create(c fiber.Ctx) error {
 		return fiber.NewError(422, err.Error())
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -58,12 +59,12 @@ func (h *TwinHandler) GetAll(c fiber.Ctx) error {
 		cursor.Limit = 10
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -84,12 +85,12 @@ func (h *TwinHandler) Get(c fiber.Ctx) error {
 		return fiber.NewError(422, err.Error())
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -111,12 +112,12 @@ func (h *TwinHandler) Delete(c fiber.Ctx) error {
 		return fiber.NewError(422, err.Error())
 	}
 
-	profileID, ok := c.Locals(userID).(int64)
+	profileID, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
 		return fiber.NewError(400, "Not profile_id")
 	}
 
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}

@@ -3,6 +3,7 @@ package handler
 import (
 	sh "EnergyProject/internal/schemes"
 	"EnergyProject/internal/service"
+	"EnergyProject/utils"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -52,9 +53,9 @@ func (h *ProfileHandler) Get(c fiber.Ctx) error {
 
 func (h *ProfileHandler) GetCurrent(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	id, ok := c.Locals(userID).(int64)
+	id, ok := c.Locals(utils.UserID).(int64)
 	if !ok {
-		return fiber.NewError(400, "Not profile id")
+		return fiber.NewError(400, "Not profile_id")
 	}
 	user, err := h.service.Profile.Get(c.Context(), id)
 	if err != nil {

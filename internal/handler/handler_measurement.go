@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"EnergyProject/internal/service"
+	"EnergyProject/utils"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -27,7 +28,7 @@ func (h *MeasurementHandler) Create(c fiber.Ctx) error {
 		logger.Errorf("Error with parse body %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -76,7 +77,7 @@ func (h *MeasurementHandler) Update(c fiber.Ctx) error {
 		logger.Errorf("Error with parse body %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}
@@ -94,7 +95,7 @@ func (h *MeasurementHandler) Delete(c fiber.Ctx) error {
 		logger.Error("Error with parse id: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	admin, ok := c.Locals(isAdmin).(bool)
+	admin, ok := c.Locals(utils.IsAdmin).(bool)
 	if !ok {
 		admin = false
 	}

@@ -10,12 +10,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-const (
-	authHeader = "Authorization"
-	userID     = "user_id"
-	isAdmin    = "admin"
-)
-
 type Middleware struct {
 }
 
@@ -40,8 +34,8 @@ func (Middleware) authHandler(secretKey []byte) fiber.Handler {
 		},
 		SuccessHandler: func(c fiber.Ctx) error {
 			claims := jwtWare.FromContext(c).Claims.(jwt.MapClaims)
-			c.Locals(userID, int64(claims["id"].(float64)))
-			c.Locals(isAdmin, claims["admin"].(bool))
+			c.Locals(utils.UserID, int64(claims[utils.UserID].(float64)))
+			c.Locals(utils.IsAdmin, claims[utils.IsAdmin].(bool))
 			return c.Next()
 		},
 	})
