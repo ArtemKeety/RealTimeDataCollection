@@ -4,12 +4,11 @@ go 1.27.2
 
 require (
 	github.com/docker/go-units v0.5.0
-	github.com/glebarez/sqlite v1.11.0
 	github.com/gofiber/contrib/v3/jwt v1.2.7
 	github.com/gofiber/fiber/v3 v3.6.1
-	github.com/golang-jwt/jwt v3.2.2+incompatible
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/joho/godotenv v1.5.1
+	github.com/libtnb/sqlite v1.2.2
 	github.com/redis/go-redis/v9 v9.23.0
 	golang.org/x/crypto v0.58.0
 	gorm.io/gorm v1.31.2
@@ -19,7 +18,6 @@ require (
 	github.com/MicahParks/keyfunc/v2 v2.1.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
-	github.com/glebarez/go-sqlite v1.23.0 // indirect
 	github.com/gofiber/schema v1.9.1 // indirect
 	github.com/gofiber/utils/v2 v2.6.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect

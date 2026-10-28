@@ -3,11 +3,10 @@ package service
 import (
 	"EnergyProject/internal/model"
 	"errors"
-	"fmt"
 	"os"
 	"time"
 
-	jwt "github.com/golang-jwt/jwt"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -28,9 +27,7 @@ func hashPassword(password string) (string, error) {
 		return "", err
 	}
 
-	hashedPasswordStr := string(hashedPassword)
-
-	return hashedPasswordStr, err
+	return string(hashedPassword), nil
 }
 
 func checkPasswordHash(password, hash string) bool {
@@ -54,25 +51,22 @@ func generateToken(user *model.Profile, times time.Duration, code string) (strin
 }
 
 func ParseToken(tokenString string) (*model.Profile, error) {
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(os.Getenv("SECRET_KEY")), nil
-	})
+	token, err := jwt.Parse(
+		tokenString,
+		func(token *jwt.Token) (any, error) {
+			return []byte(os.Getenv("SECRET_KEY")), nil
+		},
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+	)
 
 	if err != nil {
-		var ve *jwt.ValidationError
-		if errors.As(err, &ve) {
-			if ve.Errors&jwt.ValidationErrorExpired != 0 {
-				return nil, ErrTokenExpired
-			}
-			if ve.Errors&jwt.ValidationErrorMalformed != 0 {
-				return nil, ErrTokenMalformed
-			}
-			if ve.Errors&jwt.ValidationErrorSignatureInvalid != 0 {
-				return nil, ErrTokenSignatureInvalid
-			}
+		switch {
+		case errors.Is(err, jwt.ErrTokenExpired):
+			return nil, ErrTokenExpired
+		case errors.Is(err, jwt.ErrTokenMalformed):
+			return nil, ErrTokenMalformed
+		case errors.Is(err, jwt.ErrTokenSignatureInvalid):
+			return nil, ErrTokenSignatureInvalid
 		}
 		return nil, err
 	}
@@ -96,10 +90,10 @@ func ParseToken(tokenString string) (*model.Profile, error) {
 		return nil, ErrTokenInvalid
 	}
 
-	user := &model.Profile{
+	profile := &model.Profile{
 		ID:    int64(idF),
 		Admin: admin,
 	}
 
-	return user, nil
+	return profile, nil
 }
