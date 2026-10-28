@@ -9,11 +9,10 @@ import (
 )
 
 type IProfileService interface {
-	Create(ctx context.Context, profile *sh.CreateProfile) (*model.Profile, error)
+	Registry(ctx context.Context, profile *sh.CreateProfile) (*sh.AnswerTokens, error)
 	Get(ctx context.Context, id int64) (*model.Profile, error)
-	CreateTokens(user *model.Profile) (*sh.AnswerTokens, error)
-	Exist(ctx context.Context, profile *sh.CreateProfile) (*model.Profile, error)
-	UpdateTokens(t *sh.Tokens) (*model.Profile, error)
+	Login(ctx context.Context, profile *sh.CreateProfile) (*sh.AnswerTokens, error)
+	Refresh(ctx context.Context, t *sh.Tokens, input *sh.CreateProfile) (*sh.AnswerTokens, error)
 	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error)
 }
 

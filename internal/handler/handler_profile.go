@@ -19,23 +19,17 @@ func NewProfileHandler(s *service.Service) *ProfileHandler {
 
 func (h *ProfileHandler) Create(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	var profile *sh.CreateProfile = new(sh.CreateProfile)
+	var profile *sh.CreateProfile = &sh.CreateProfile{}
 	if err := c.Bind().Body(profile); err != nil {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	user, err := h.service.Profile.Create(c.Context(), profile)
+	profile.Meta = c.Get("User-Agent")
+	token, err := h.service.Profile.Registry(c.Context(), profile)
 	if err != nil {
 		logger.Error("Error with insert profile: %v", err)
 		return fiber.NewError(409, err.Error())
 	}
-
-	token, err := h.service.Profile.CreateTokens(user)
-	if err != nil {
-		logger.Error("Error with create token: %v", err)
-		return fiber.NewError(500, err.Error())
-	}
-
 	return c.JSON(token)
 }
 
@@ -62,13 +56,11 @@ func (h *ProfileHandler) GetCurrent(c fiber.Ctx) error {
 	if !ok {
 		return fiber.NewError(400, "Not profile id")
 	}
-
 	user, err := h.service.Profile.Get(c.Context(), id)
 	if err != nil {
 		logger.Error("Error with find profile id: %v", err)
 		return fiber.NewError(404, err.Error())
 	}
-
 	return c.JSON(user)
 }
 
@@ -79,40 +71,27 @@ func (h *ProfileHandler) Login(c fiber.Ctx) error {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-
-	user, err := h.service.Profile.Exist(c.Context(), &profile)
+	profile.Meta = c.Get("User-Agent")
+	token, err := h.service.Profile.Login(c.Context(), &profile)
 	if err != nil {
 		logger.Error("Error with find profile: %v", err)
 		return fiber.NewError(409, err.Error())
 	}
-
-	token, err := h.service.Profile.CreateTokens(user)
-	if err != nil {
-		logger.Error("Error with create token: %v", err)
-		return fiber.NewError(500, err.Error())
-	}
-
 	return c.JSON(token)
 }
 
 func (h *ProfileHandler) UpdateToken(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	var old_tokens *sh.Tokens = new(sh.Tokens)
+	old_tokens := &sh.Tokens{}
 	if err := c.Bind().Body(old_tokens); err != nil {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	user, err := h.service.Profile.UpdateTokens(old_tokens)
+	input := &sh.CreateProfile{Meta: c.Get("User-Agent")}
+	new_tokens, err := h.service.Profile.Refresh(c.Context(), old_tokens, input)
 	if err != nil {
 		return fiber.NewError(400, err.Error())
 	}
-
-	new_tokens, err := h.service.Profile.CreateTokens(user)
-	if err != nil {
-		logger.Error("Error with create token: %v", err)
-		return fiber.NewError(500, err.Error())
-	}
-
 	return c.JSON(new_tokens)
 }
 

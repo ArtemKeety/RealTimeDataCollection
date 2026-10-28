@@ -139,7 +139,7 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 	{
 		profile.Post("/sign-up", h.Profile.Create)
 		profile.Post("/sign-in", h.Profile.Login)
-		profile.Post("/update-token", h.Profile.UpdateToken)
+		profile.Post("/refresh", h.Profile.UpdateToken)
 		profile.Get("", authMiddleware, h.Profile.GetAll)
 		profile.Get("/:id<int>", authMiddleware, h.Profile.Get)
 		profile.Get("/current", authMiddleware, h.Profile.GetCurrent)

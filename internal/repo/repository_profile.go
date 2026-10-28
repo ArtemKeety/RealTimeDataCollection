@@ -27,7 +27,7 @@ func (r *RepositoryProfile) Exist(ctx context.Context, input *sh.CreateProfile) 
 	}
 	query = query.First(profile)
 	if err := query.Error; err != nil {
-		return profile, err
+		return nil, err
 	}
 	return profile, nil
 }

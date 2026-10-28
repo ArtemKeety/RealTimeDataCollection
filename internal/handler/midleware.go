@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"EnergyProject/internal/service"
 	"EnergyProject/utils"
 	"context"
 	"time"
@@ -41,9 +40,6 @@ func (Middleware) authHandler(secretKey []byte) fiber.Handler {
 		},
 		SuccessHandler: func(c fiber.Ctx) error {
 			claims := jwtWare.FromContext(c).Claims.(jwt.MapClaims)
-			if claims["kind"] != service.AccessToken {
-				return fiber.NewError(fiber.StatusUnauthorized, "access token required")
-			}
 			c.Locals(userID, int64(claims["id"].(float64)))
 			c.Locals(isAdmin, claims["admin"].(bool))
 			return c.Next()

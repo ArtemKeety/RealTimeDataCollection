@@ -5,45 +5,78 @@ import (
 	"EnergyProject/internal/repo"
 	sh "EnergyProject/internal/schemes"
 	session "EnergyProject/internal/session_storage"
+	"EnergyProject/utils"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"time"
 )
 
 type ProfileService struct {
-	repo     *repo.Repository
-	sessions *session.Storage
-	txMgr    *repo.TransactionManager
+	repo        *repo.Repository
+	sessions    *session.Storage
+	txMgr       *repo.TransactionManager
+	accessTime  time.Duration
+	refreshTime time.Duration
+	secret      string
 }
 
 func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *repo.TransactionManager) *ProfileService {
+	accessTime, err := time.ParseDuration(os.Getenv("ACCESS_TOKEN_TIME"))
+	if err != nil {
+		panic("read from env")
+	}
+	refreshTime, err := time.ParseDuration(os.Getenv("REFRESH_TOKEN_TIME"))
+	if err != nil {
+		panic("read from env")
+	}
 	return &ProfileService{
-		repo:     repo,
-		sessions: sessions,
-		txMgr:    txMgr,
+		repo:        repo,
+		sessions:    sessions,
+		txMgr:       txMgr,
+		accessTime:  accessTime,
+		refreshTime: refreshTime,
+		secret:      os.Getenv("SECRET_KEY"),
 	}
 }
 
-func (s *ProfileService) Create(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error) {
-	result, err := s.txMgr.WithResult(ctx, func(ctx context.Context, repo *repo.Repository) (*model.Profile, error) {
+func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
+	profile, err := s.txMgr.WithResult(ctx, func(ctx context.Context, repo *repo.Repository) (*model.Profile, error) {
 		if findProfile, _ := repo.Profile.Exist(ctx, input); findProfile != nil {
 			return nil, fmt.Errorf("Profile with login '%s' or email '%s' already exists", input.Login, input.Email)
 		}
-		hash_password, err := hashPassword(input.Password)
+		hash_password, err := utils.GetHashPassword(input.Password)
 		if err != nil {
 			return nil, err
 		}
 		input.Password = hash_password
-		user, err := repo.Profile.Create(ctx, input)
+		profile, err := repo.Profile.Create(ctx, input)
 		if err != nil {
 			return nil, err
 		}
-		return user, nil
+		return profile, nil
 	})
-
-	return result, err
+	if err != nil {
+		return nil, err
+	}
+	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
+	if err != nil {
+		return nil, err
+	}
+	refreshToken, err := utils.GenerateUniqueString(32)
+	if err != nil {
+		return nil, err
+	}
+	meta := utils.Fingerprint(input.Meta)
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+		return nil, err
+	}
+	tokens := &sh.AnswerTokens{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ID:           profile.ID,
+	}
+	return tokens, err
 }
 
 func (s *ProfileService) Get(ctx context.Context, id int64) (*model.Profile, error) {
@@ -55,61 +88,64 @@ func (s *ProfileService) Get(ctx context.Context, id int64) (*model.Profile, err
 	return user, nil
 }
 
-func (ProfileService) CreateTokens(user *model.Profile) (*sh.AnswerTokens, error) {
-	accessTime, err := time.ParseDuration(os.Getenv("ACCESS_TOKEN_TIME"))
+func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
+	profile, err := s.repo.Profile.Exist(ctx, input)
 	if err != nil {
 		return nil, err
 	}
-
-	accessTokens, err := generateToken(user, accessTime, AccessToken)
-	if err != nil {
-		return nil, err
-	}
-
-	refreshTime, err := time.ParseDuration(os.Getenv("REFRESH_TOKEN_TIME"))
-	if err != nil {
-		return nil, err
-	}
-
-	refreshTokens, err := generateToken(user, refreshTime, RefreshToken)
-	if err != nil {
-		return nil, err
-	}
-
-	tokens := &sh.AnswerTokens{
-		Tokens: sh.Tokens{
-			AccessToken:  accessTokens,
-			RefreshToken: refreshTokens,
-		},
-		ID: user.ID,
-	}
-
-	return tokens, nil
-}
-
-func (s *ProfileService) Exist(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error) {
-	user, err := s.repo.Profile.Exist(ctx, input)
-	if err != nil {
-		return nil, err
-	}
-	if !checkPasswordHash(input.Password, user.PasswordHash) {
+	if !utils.CheckHash(input.Password, profile.PasswordHash) {
 		return nil, fmt.Errorf("Incorrect password")
 	}
-	return user, nil
+	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
+	if err != nil {
+		return nil, err
+	}
+	refreshToken, err := utils.GenerateUniqueString(32)
+	if err != nil {
+		return nil, err
+	}
+	meta := utils.Fingerprint(input.Meta)
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+		return nil, err
+	}
+	tokens := &sh.AnswerTokens{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ID:           profile.ID,
+	}
+	return tokens, err
 }
 
-func (ProfileService) UpdateTokens(t *sh.Tokens) (*model.Profile, error) {
-	_, err := ParseToken(t.AccessToken)
-	if err != nil && !errors.Is(err, ErrTokenExpired) {
-		return nil, ErrTokenInvalid
-	}
-
-	user, err := ParseToken(t.RefreshToken)
+func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
+	meta := utils.Fingerprint(input.Meta)
+	id, err := s.sessions.Auth.Check(ctx, meta, t.RefreshToken)
 	if err != nil {
-		return nil, ErrTokenInvalid
+		return nil, err
 	}
-
-	return user, nil
+	profile, err := s.repo.Profile.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
+	if err != nil {
+		return nil, err
+	}
+	refreshToken, err := utils.GenerateUniqueString(32)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+		return nil, err
+	}
+	tokens := &sh.AnswerTokens{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ID:           profile.ID,
+	}
+	if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
+		return nil, err
+	}
+	return tokens, nil
 }
 
 func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error) {

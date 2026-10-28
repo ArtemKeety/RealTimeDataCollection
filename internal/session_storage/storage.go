@@ -1,6 +1,7 @@
 package sessionstorage
 
 import (
+	"EnergyProject/internal/model"
 	"context"
 	"time"
 
@@ -17,14 +18,22 @@ type ILockStorage interface {
 	Unlock(ctx context.Context, key string)
 }
 
+type IAuthSession interface {
+	CreateSession(ctx context.Context, token, IP string, m *model.Profile, d time.Duration) error
+	Check(ctx context.Context, meta, token string) (int64, error)
+	Del(ctx context.Context, token string) error
+}
+
 type Storage struct {
 	Limit IRateLimitStorage
 	Lock  ILockStorage
+	Auth  IAuthSession
 }
 
 func NewStorage(r *redis.Client) *Storage {
 	return &Storage{
 		Limit: NewRateLimitStorage(r),
 		Lock:  NewLockStorage(r),
+		Auth:  NewAuthSession(r),
 	}
 }
