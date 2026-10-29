@@ -46,12 +46,21 @@ type IGranularityService interface {
 	Delete(ctx context.Context, isAdmin bool, ID int64) error
 }
 
+type IApiKeyService interface {
+	Create(ctx context.Context, input *sh.CreateApiKey, profileID int64, isAdmin bool) (*sh.AnswerApiKey, error)
+	Valid(ctx context.Context, key string) (bool, error)
+	GetAll(ctx context.Context, profileID int64, isAdmin bool, cursor *sh.Cursor) (keys []model.ApiKey, err error)
+	Get(ctx context.Context, profileID, ID int64, isAdmin bool) (keys *model.ApiKey, err error)
+	Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error
+}
+
 type Service struct {
 	Profile     IProfileService
 	Company     ICompanyService
 	Twin        ITwinService
 	Measurement IMeasurementService
 	Granularity IGranularityService
+	ApiKey      IApiKeyService
 }
 
 func NewService(r *repo.Repository, s *session.Storage, tr *repo.TransactionManager) *Service {
@@ -61,5 +70,6 @@ func NewService(r *repo.Repository, s *session.Storage, tr *repo.TransactionMana
 		Twin:        NewTwinService(r, s, tr),
 		Measurement: NewMeasurementService(r, s, tr),
 		Granularity: NewGranularityService(r, s, tr),
+		ApiKey:      NewApiKeyService(r, s, tr),
 	}
 }
