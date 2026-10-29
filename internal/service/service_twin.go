@@ -46,17 +46,11 @@ func NewTwinService(repo *repo.Repository, session *session.Storage, txMgr *repo
 
 func (s *TwinService) Create(ctx context.Context, profileID int64, isAdmin bool, input *sh.CreateTwin) (*model.Twin, error) {
 	result, err := s.txMgr.WithResult(ctx, func(ctx context.Context, repo *repo.Repository) (*model.Twin, error) {
-		var access bool
-		if isAdmin {
-			access = true
-		} else {
-			ok, err := repo.Company.IsMember(ctx, profileID, input.CompanyID)
-			if err != nil {
-				return nil, err
-			}
-			access = ok
+		ok, err := repo.Company.IsMember(ctx, profileID, input.CompanyID)
+		if err != nil {
+			return nil, err
 		}
-		if !access {
+		if !ok && !isAdmin {
 			return nil, fmt.Errorf("user %d doesn`t have access to company %d", profileID, input.CompanyID)
 		}
 		if err := repo.Company.LockByID(ctx, input.CompanyID); err != nil {
@@ -120,17 +114,11 @@ func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinI
 		return fmt.Errorf("limit exceeded")
 	}
 	err = s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		var exist bool
-		if isAdmin {
-			exist = true
-		} else {
-			ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
-			if err != nil {
-				return err
-			}
-			exist = ok
+		ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
+		if err != nil {
+			return err
 		}
-		if !exist {
+		if !ok && !isAdmin {
 			return fmt.Errorf("no access to action")
 		}
 		if err := repo.Twin.Delete(ctx, twinID); err != nil {

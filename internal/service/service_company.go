@@ -62,17 +62,11 @@ func (s *CompanyService) Create(ctx context.Context, ownerID int64, input *sh.Cr
 
 func (s *CompanyService) AddMember(ctx context.Context, isAdmin bool, profileID int64, input *sh.IncludeInCompany) error {
 	return s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		var access bool
-		if isAdmin {
-			access = true
-		} else {
-			ok, err := repo.Company.IsOwner(ctx, profileID, input.CompanyID)
-			if err != nil {
-				return err
-			}
-			access = ok
+		ok, err := repo.Company.IsOwner(ctx, profileID, input.CompanyID)
+		if err != nil {
+			return err
 		}
-		if !access {
+		if !ok && !isAdmin {
 			return fmt.Errorf("user %d doesn`t have access to company %d", profileID, input.CompanyID)
 		}
 		if err := repo.Company.AddMember(ctx, input); err != nil {
