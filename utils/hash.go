@@ -22,11 +22,10 @@ func GetHashPassword(s string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-
 	return string(hashed), nil
 }
 
-func TokenKey(s string) string {
+func SimpleHash(s string) string {
 	new := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(new[:])
 }

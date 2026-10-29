@@ -26,7 +26,7 @@ func NewAuthSession(r *redis.Client) *AuthSession {
 }
 
 func (a *AuthSession) CreateSession(ctx context.Context, token string, m *model.Profile, d time.Duration) error {
-	key := utils.TokenKey(token)
+	key := utils.SimpleHash(token)
 	dict := map[string]any{
 		ID:           m.ID,
 		VERSION:      0,
@@ -43,7 +43,7 @@ func (a *AuthSession) CreateSession(ctx context.Context, token string, m *model.
 }
 
 func (s *AuthSession) Check(ctx context.Context, token string) (int64, error) {
-	key := utils.TokenKey(token)
+	key := utils.SimpleHash(token)
 	data, err := s.r.HGetAll(ctx, key).Result()
 	if err != nil {
 		return 0, err
@@ -56,7 +56,7 @@ func (s *AuthSession) Check(ctx context.Context, token string) (int64, error) {
 }
 
 func (s *AuthSession) Del(ctx context.Context, token string) error {
-	key := utils.TokenKey(token)
+	key := utils.SimpleHash(token)
 	if _, err := s.r.Del(ctx, key).Result(); err != nil {
 		return err
 	}
