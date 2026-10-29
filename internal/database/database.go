@@ -16,6 +16,7 @@ type LoggerConfig struct {
 	LogLevel                  logger.LogLevel
 	IgnoreRecordNotFoundError bool
 	Colorful                  bool
+	ParameterizedQueries      bool
 }
 
 func NewLoggerConfig() (*LoggerConfig, error) {
@@ -24,24 +25,22 @@ func NewLoggerConfig() (*LoggerConfig, error) {
 		return nil, err
 	}
 
-	logLevel := logger.Info
-	if os.Getenv("LOG_LEVEL") == "error" {
-		logLevel = logger.Error
-	} else if os.Getenv("LOG_LEVEL") == "warn" {
-		logLevel = logger.Warn
-	} else if os.Getenv("LOG_LEVEL") == "info" {
-		logLevel = logger.Info
+	lvl := map[string]logger.LogLevel{
+		"error":   logger.Error,
+		"warn":    logger.Warn,
+		"info":    logger.Info,
+		"warning": logger.Warn,
 	}
 
-	ignoreRecordNotFoundError := os.Getenv("IGNORE_RECORD_NOT_FOUND_ERROR") == "true"
-	colorful := os.Getenv("COLORFUL") == "true"
-
-	return &LoggerConfig{
+	conf := &LoggerConfig{
 		SlowThreshold:             slowThreshold,
-		LogLevel:                  logLevel,
-		IgnoreRecordNotFoundError: ignoreRecordNotFoundError,
-		Colorful:                  colorful,
-	}, nil
+		LogLevel:                  lvl[os.Getenv("LOG_LEVEL")],
+		IgnoreRecordNotFoundError: os.Getenv("IGNORE_RECORD_NOT_FOUND_ERROR") == "true",
+		Colorful:                  os.Getenv("COLORFUL") == "true",
+		ParameterizedQueries:      os.Getenv("PARAMETERIZED_QUERIES") == "true",
+	}
+
+	return conf, nil
 }
 
 type DbConfig struct {
@@ -79,20 +78,23 @@ func NewDbConfigConfig() (*DbConfig, error) {
 		return nil, err
 	}
 
-	return &DbConfig{
+	conf := &DbConfig{
 		url:             os.Getenv("DB_URL"),
 		maxOpenConns:    maxOpenConns,
 		maxIdleConns:    maxIdleConns,
 		connMaxLifetime: connMaxLifetime,
 		connMaxIdleTime: connMaxIdleTime,
 		loggerConfig:    loggerConfig,
-	}, nil
+	}
+
+	return conf, nil
 }
 
 func InitDB(conf *DbConfig) (*gorm.DB, error) {
 	gormLogger := logger.New(
 		log.New(os.Stdout, "\r\n", log.LstdFlags),
 		logger.Config{
+			ParameterizedQueries:      conf.loggerConfig.ParameterizedQueries,
 			SlowThreshold:             conf.loggerConfig.SlowThreshold,
 			LogLevel:                  conf.loggerConfig.LogLevel,
 			IgnoreRecordNotFoundError: conf.loggerConfig.IgnoreRecordNotFoundError,
