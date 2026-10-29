@@ -66,6 +66,7 @@ type IRepositoryApiKey interface {
 	GetAllByProfile(ctx context.Context, cursor *sh.Cursor, profileID int64) ([]model.ApiKey, error)
 	CountByCompany(ctx context.Context, companyID int64) (c int64, err error)
 	Exist(ctx context.Context, hashKey string) (exist bool, err error)
+	IsOwner(ctx context.Context, profileID, ID int64) (exist bool, err error)
 }
 
 type Repository struct {
