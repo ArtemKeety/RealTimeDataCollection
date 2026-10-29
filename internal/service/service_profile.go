@@ -67,8 +67,7 @@ func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) 
 	if err != nil {
 		return nil, err
 	}
-	meta := utils.Fingerprint(input.Meta)
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
 		return nil, err
 	}
 	tokens := &sh.AnswerTokens{
@@ -104,8 +103,7 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 	if err != nil {
 		return nil, err
 	}
-	meta := utils.Fingerprint(input.Meta)
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
 		return nil, err
 	}
 	tokens := &sh.AnswerTokens{
@@ -116,9 +114,8 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 	return tokens, err
 }
 
-func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
-	meta := utils.Fingerprint(input.Meta)
-	id, err := s.sessions.Auth.Check(ctx, meta, t.RefreshToken)
+func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerTokens, error) {
+	id, err := s.sessions.Auth.Check(ctx, t.RefreshToken)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +131,7 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens, input *sh.Cr
 	if err != nil {
 		return nil, err
 	}
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, meta, profile, s.refreshTime); err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
 		return nil, err
 	}
 	tokens := &sh.AnswerTokens{

@@ -19,8 +19,8 @@ type ILockStorage interface {
 }
 
 type IAuthSession interface {
-	CreateSession(ctx context.Context, token, IP string, m *model.Profile, d time.Duration) error
-	Check(ctx context.Context, meta, token string) (int64, error)
+	CreateSession(ctx context.Context, token string, m *model.Profile, d time.Duration) error
+	Check(ctx context.Context, token string) (int64, error)
 	Del(ctx context.Context, token string) error
 }
 

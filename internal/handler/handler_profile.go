@@ -25,7 +25,6 @@ func (h *ProfileHandler) Create(c fiber.Ctx) error {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	profile.Meta = c.Get("User-Agent")
 	token, err := h.service.Profile.Registry(c.Context(), profile)
 	if err != nil {
 		logger.Error("Error with insert profile: %v", err)
@@ -72,7 +71,6 @@ func (h *ProfileHandler) Login(c fiber.Ctx) error {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	profile.Meta = c.Get("User-Agent")
 	token, err := h.service.Profile.Login(c.Context(), &profile)
 	if err != nil {
 		logger.Error("Error with find profile: %v", err)
@@ -88,8 +86,7 @@ func (h *ProfileHandler) UpdateToken(c fiber.Ctx) error {
 		logger.Error("Error binding request body: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
-	input := &sh.CreateProfile{Meta: c.Get("User-Agent")}
-	new_tokens, err := h.service.Profile.Refresh(c.Context(), old_tokens, input)
+	new_tokens, err := h.service.Profile.Refresh(c.Context(), old_tokens)
 	if err != nil {
 		return fiber.NewError(400, err.Error())
 	}

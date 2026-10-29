@@ -4,7 +4,6 @@ import (
 	"EnergyProject/internal/model"
 	"EnergyProject/utils"
 	"context"
-	"fmt"
 	"strconv"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 
 const (
 	ID      = "ID"
-	META    = "META"
 	VERSION = "v"
 )
 
@@ -27,10 +25,9 @@ func NewAuthSession(r *redis.Client) *AuthSession {
 	}
 }
 
-func (a *AuthSession) CreateSession(ctx context.Context, token, meta string, m *model.Profile, d time.Duration) error {
+func (a *AuthSession) CreateSession(ctx context.Context, token string, m *model.Profile, d time.Duration) error {
 	key := utils.TokenKey(token)
 	dict := map[string]any{
-		META:         meta,
 		ID:           m.ID,
 		VERSION:      0,
 		"created_at": time.Now().String(),
@@ -45,18 +42,11 @@ func (a *AuthSession) CreateSession(ctx context.Context, token, meta string, m *
 	return nil
 }
 
-func (s *AuthSession) Check(ctx context.Context, meta, token string) (int64, error) {
+func (s *AuthSession) Check(ctx context.Context, token string) (int64, error) {
 	key := utils.TokenKey(token)
 	data, err := s.r.HGetAll(ctx, key).Result()
 	if err != nil {
 		return 0, err
-	}
-	value, ok := data[META]
-	if !ok {
-		return 0, fmt.Errorf("Not found meta data")
-	}
-	if value != meta {
-		return 0, fmt.Errorf("not meta doesn`t equals")
 	}
 	id, err := strconv.ParseInt(data[ID], 10, 64)
 	if err != nil {
