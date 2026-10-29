@@ -19,8 +19,8 @@ func NewServer(app *fiber.App) *Server {
 	}
 }
 
-func (s *Server) Start(сon *utils.ConfServer) error {
-	if err := s.app.Listen(сon.Address()); err != nil {
+func (s *Server) Start(с *utils.ConfServer) error {
+	if err := s.app.Listen(с.Address()); err != nil {
 		return fmt.Errorf("failed to start server: %w", err)
 
 	}
