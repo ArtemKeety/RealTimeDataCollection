@@ -1,10 +1,10 @@
 package server
 
 import (
+	"EnergyProject/utils"
 	"context"
 	"fmt"
 	"log"
-	"os"
 
 	"github.com/gofiber/fiber/v3"
 )
@@ -19,9 +19,8 @@ func NewServer(app *fiber.App) *Server {
 	}
 }
 
-func (s *Server) Start() error {
-	address := fmt.Sprintf("%s:%s", os.Getenv("SERVER_HOST"), os.Getenv("SERVER_PORT"))
-	if err := s.app.Listen(address); err != nil {
+func (s *Server) Start(сon *utils.ConfServer) error {
+	if err := s.app.Listen(сon.Address()); err != nil {
 		return fmt.Errorf("failed to start server: %w", err)
 
 	}

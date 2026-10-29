@@ -7,6 +7,7 @@ import (
 	"EnergyProject/internal/service"
 	sStorage "EnergyProject/internal/session_storage"
 	"EnergyProject/server"
+	"EnergyProject/utils"
 	"context"
 	"log"
 	"os"
@@ -18,6 +19,12 @@ import (
 )
 
 func main() {
+
+	cfg, err := utils.Load()
+	if err != nil {
+		panic("Error read console" + err.Error())
+	}
+
 	if err := godotenv.Load(); err != nil {
 		panic("Error loading .env" + err.Error())
 	}
@@ -56,7 +63,7 @@ func main() {
 	srv := server.NewServer(app)
 
 	go func() {
-		if err := srv.Start(); err != nil {
+		if err := srv.Start(cfg); err != nil {
 			log.Fatalf("Error starting server: %v", err)
 		}
 	}()
