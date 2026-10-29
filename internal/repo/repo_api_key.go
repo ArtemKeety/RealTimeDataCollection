@@ -129,3 +129,18 @@ func (r *RepositoryAPIKey) Delete(ctx context.Context, ID int64) error {
 	}
 	return nil
 }
+
+func (r *RepositoryAPIKey) IsOwner(ctx context.Context, profileID, ID int64) (exist bool, err error) {
+	db := r.db.WithContext(ctx)
+	sub := db.Model(&model.ApiKey{})
+	sub = sub.Select("1")
+	sub = sub.Where("profile_id = ?", profileID)
+	sub = sub.Where("id = ?", ID)
+
+	query := db.Raw("SELECT EXISTS(?)", sub).Scan(&exist)
+	if err := query.Error; err != nil {
+		return exist, err
+	}
+
+	return exist, nil
+}
