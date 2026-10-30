@@ -43,21 +43,19 @@ func (r *RepositoryAPIKey) Get(ctx context.Context, ID int64) (*model.ApiKey, er
 }
 
 func (r *RepositoryAPIKey) GetByProfile(ctx context.Context, profileID, ID int64) (*model.ApiKey, error) {
-	key := &model.ApiKey{}
+	apiKey := &model.ApiKey{}
 	db := r.db.WithContext(ctx)
 	query := db.Model(&model.ApiKey{})
 
-	access := db.Model(&model.ProfileCompany{})
-	access = access.Select("company_id").Where("profile_id = ?", profileID)
-	sub := db.Where("api_key.profile_id = ?", profileID)
-	sub = sub.Or("api_key.company_id in (?)", access)
-	query = query.Where(sub)
+	query = query.Joins("JOIN energy_twin on energy_twin.id = api_key.twin_id")
+	query = query.Joins("JOIN profile_company on profile_company.company_id = energy_twin.company_id")
+	query = query.Where("profile_company.profile_id = ?", profileID)
 
-	query = query.First(key, ID)
+	query = query.First(apiKey, ID)
 	if err := query.Error; err != nil {
 		return nil, err
 	}
-	return key, nil
+	return apiKey, nil
 }
 
 func (r *RepositoryAPIKey) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.ApiKey, error) {
@@ -82,11 +80,9 @@ func (r *RepositoryAPIKey) GetAllByProfile(ctx context.Context, cursor *sh.Curso
 		query = query.Where("api_key.id < ?", *cursor.ID)
 	}
 
-	access := db.Model(&model.ProfileCompany{})
-	access = access.Select("company_id").Where("profile_id = ?", profileID)
-	sub := db.Where("api_key.profile_id = ?", profileID)
-	sub = sub.Or("api_key.company_id in (?)", access)
-	query = query.Where(sub)
+	query = query.Joins("JOIN energy_twin on energy_twin.id = api_key.twin_id")
+	query = query.Joins("JOIN profile_company on profile_company.company_id = energy_twin.company_id")
+	query = query.Where("profile_company.profile_id = ?", profileID)
 
 	query = query.Order("api_key.id DESC").Limit(cursor.Limit).Find(&keys)
 	if err := query.Error; err != nil {
