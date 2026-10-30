@@ -34,7 +34,7 @@ func (r *RepoGranularity) Get(ctx context.Context, ID int64) (*model.Granularity
 	db := r.db.WithContext(ctx).Model(&model.Granularity{})
 	query := db.First(g, ID)
 	if err := query.Error; err != nil {
-		return g, nil
+		return nil, err
 	}
 	return g, nil
 }
