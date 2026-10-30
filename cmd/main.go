@@ -53,7 +53,7 @@ func main() {
 	session := sStorage.NewStorage(redisClient)
 	s := service.NewService(r, session, txMgr)
 	h := handler.NewHandler(s)
-	middleware := handler.NewMiddleware()
+	middleware := handler.NewMiddleware(s)
 
 	app, err := h.InitRouter(middleware)
 	if err != nil {
