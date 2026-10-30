@@ -53,22 +53,22 @@ func (s *ApiKeyService) Create(ctx context.Context, input *sh.CreateApiKey, prof
 	input.HashKey = utils.SimpleHash(key)
 
 	err = s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		ok, err := repo.Company.IsOwner(ctx, profileID, input.CompanyID)
+		ok, err := repo.Twin.ProfileHas(ctx, profileID, input.TwinID)
 		if err != nil {
 			return err
 		}
 		if !ok && !isAdmin {
 			return fmt.Errorf("No access for action")
 		}
-		if err := repo.Company.LockByID(ctx, input.CompanyID); err != nil {
+		if err := repo.Twin.LockByID(ctx, input.TwinID); err != nil {
 			return err
 		}
-		count, err := repo.ApiKey.CountByCompany(ctx, input.CompanyID)
+		count, err := repo.ApiKey.CountByTwin(ctx, input.TwinID)
 		if err != nil {
 			return err
 		}
 		if count >= s.maxKey {
-			return fmt.Errorf("limit exceeded, max ApiKey for company - %d", s.maxKey)
+			return fmt.Errorf("limit exceeded, max ApiKey for twin - %d", s.maxKey)
 		}
 		_, err = repo.ApiKey.Create(ctx, input, profileID)
 		if err != nil {
@@ -83,16 +83,16 @@ func (s *ApiKeyService) Create(ctx context.Context, input *sh.CreateApiKey, prof
 	return res, nil
 }
 
-func (s *ApiKeyService) Valid(ctx context.Context, key string) (bool, error) {
+func (s *ApiKeyService) Valid(ctx context.Context, key string) (int64, error) {
 	hashKey := utils.SimpleHash(key)
-	ok, err := s.repo.ApiKey.Exist(ctx, hashKey)
+	twinID, err := s.repo.ApiKey.Exist(ctx, hashKey)
 	if err != nil {
-		return ok, err
+		return twinID, err
 	}
-	if !ok {
-		return ok, fmt.Errorf("No access for action")
+	if twinID < 1 {
+		return twinID, fmt.Errorf("No access for action")
 	}
-	return ok, nil
+	return twinID, nil
 }
 
 func (s *ApiKeyService) GetAll(ctx context.Context, profileID int64, isAdmin bool, cursor *sh.Cursor) (keys []model.ApiKey, err error) {

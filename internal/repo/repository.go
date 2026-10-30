@@ -39,6 +39,7 @@ type IRepositoryTwin interface {
 	Delete(ctx context.Context, twinID int64) error
 	GetByProfile(ctx context.Context, profileID, ID int64) (*model.Twin, error)
 	GetAllByProfile(ctx context.Context, profileID int64, cursor *sh.Cursor) ([]model.Twin, error)
+	LockByID(ctx context.Context, ID int64) error
 }
 
 type IRepositoryMeasurement interface {
@@ -64,8 +65,8 @@ type IRepositoryApiKey interface {
 	GetByProfile(ctx context.Context, profileID, ID int64) (*model.ApiKey, error)
 	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.ApiKey, error)
 	GetAllByProfile(ctx context.Context, cursor *sh.Cursor, profileID int64) ([]model.ApiKey, error)
-	CountByCompany(ctx context.Context, companyID int64) (c int64, err error)
-	Exist(ctx context.Context, hashKey string) (exist bool, err error)
+	CountByTwin(ctx context.Context, twinID int64) (c int64, err error)
+	Exist(ctx context.Context, hashKey string) (int64, error)
 	IsOwner(ctx context.Context, profileID, ID int64) (exist bool, err error)
 }
 

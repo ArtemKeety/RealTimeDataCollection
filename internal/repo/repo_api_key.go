@@ -21,7 +21,7 @@ func NewRepositoryAPIKey(db *gorm.DB) *RepositoryAPIKey {
 func (r *RepositoryAPIKey) Create(ctx context.Context, input *sh.CreateApiKey, profileID int64) (*model.ApiKey, error) {
 	key := &model.ApiKey{
 		ProfileID: profileID,
-		CompanyID: input.CompanyID,
+		TwinID:    input.TwinID,
 		HashKey:   input.HashKey,
 	}
 	query := r.db.WithContext(ctx).Create(key)
@@ -95,27 +95,24 @@ func (r *RepositoryAPIKey) GetAllByProfile(ctx context.Context, cursor *sh.Curso
 	return keys, nil
 }
 
-func (r *RepositoryAPIKey) CountByCompany(ctx context.Context, companyID int64) (c int64, err error) {
+func (r *RepositoryAPIKey) CountByTwin(ctx context.Context, twinID int64) (c int64, err error) {
 	db := r.db.WithContext(ctx).Model(&model.ApiKey{})
-	query := db.Where("company_id = ?", companyID).Count(&c)
+	query := db.Where("twin_id = ?", twinID).Count(&c)
 	if err := query.Error; err != nil {
 		return c, err
 	}
 	return c, nil
 }
 
-func (r *RepositoryAPIKey) Exist(ctx context.Context, hashKey string) (exist bool, err error) {
-	db := r.db.WithContext(ctx)
-
-	sub := db.Model(&model.ApiKey{})
-	sub = sub.Select("1")
-	sub = sub.Where("hash key = ?", hashKey)
-
-	query := db.Raw("SELECT EXISTS(?)", sub).Scan(&exist)
+func (r *RepositoryAPIKey) Exist(ctx context.Context, hashKey string) (twinID int64, err error) {
+	db := r.db.WithContext(ctx).Model(&model.ApiKey{})
+	query := db.Select("twin_id")
+	query = query.Where("hash_key = ?", hashKey)
+	query = query.Take(&twinID)
 	if err := query.Error; err != nil {
-		return exist, err
+		return twinID, err
 	}
-	return exist, nil
+	return twinID, nil
 }
 
 func (r *RepositoryAPIKey) Delete(ctx context.Context, ID int64) error {

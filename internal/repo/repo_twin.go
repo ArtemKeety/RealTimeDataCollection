@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type RepositoryTwin struct {
@@ -134,6 +135,15 @@ func (r *RepositoryTwin) Delete(ctx context.Context, twinID int64) error {
 	}
 	if query.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+func (r *RepositoryTwin) LockByID(ctx context.Context, ID int64) error {
+	lock := r.db.WithContext(ctx)
+	lock = lock.Clauses(clause.Locking{Strength: "Update"}).First(&model.Twin{}, ID)
+	if err := lock.Error; err != nil {
+		return err
 	}
 	return nil
 }
