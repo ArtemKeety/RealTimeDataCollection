@@ -69,18 +69,18 @@ func (h *TwinHandler) GetAll(c fiber.Ctx) error {
 		admin = false
 	}
 
-	company, err := h.service.Twin.GetAll(c.Context(), admin, profileID, cursor)
+	twins, err := h.service.Twin.GetAll(c.Context(), admin, profileID, cursor)
 	if err != nil {
 		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
 
-	return c.JSON(company)
+	return c.JSON(twins)
 }
 
 func (h *TwinHandler) Get(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	twinID, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || twinID <= 0 {
+	ID, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil || ID <= 0 {
 		logger.Error("Error with parse Twin id: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
@@ -95,19 +95,19 @@ func (h *TwinHandler) Get(c fiber.Ctx) error {
 		admin = false
 	}
 
-	user, err := h.service.Twin.Get(c.Context(), admin, profileID, twinID)
+	twin, err := h.service.Twin.Get(c.Context(), admin, profileID, ID)
 	if err != nil {
 		logger.Error("Error with find profile id: %v", err)
 		return fiber.NewError(404, err.Error())
 	}
 
-	return c.JSON(user)
+	return c.JSON(twin)
 }
 
 func (h *TwinHandler) Delete(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	twinID, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil || twinID <= 0 {
+	ID, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil || ID <= 0 {
 		logger.Error("Error with parse Twin id: %v", err)
 		return fiber.NewError(422, err.Error())
 	}
@@ -122,7 +122,7 @@ func (h *TwinHandler) Delete(c fiber.Ctx) error {
 		admin = false
 	}
 
-	err = h.service.Twin.Delete(c.Context(), admin, profileID, twinID)
+	err = h.service.Twin.Delete(c.Context(), admin, profileID, ID)
 	if err != nil {
 		logger.Error("Error with find profile id: %v", err)
 		return fiber.NewError(404, err.Error())

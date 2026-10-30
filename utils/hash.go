@@ -15,6 +15,7 @@ const (
 	UserID  = "id"
 	IsAdmin = "admin"
 	EXP     = "exp"
+	TwinID  = "twinID"
 )
 
 func GetHashPassword(s string) (string, error) {
