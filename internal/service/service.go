@@ -48,7 +48,7 @@ type IGranularityService interface {
 
 type IApiKeyService interface {
 	Create(ctx context.Context, input *sh.CreateApiKey, profileID int64, isAdmin bool) (*sh.AnswerApiKey, error)
-	Valid(ctx context.Context, key string) (bool, error)
+	Valid(ctx context.Context, key string) (int64, error)
 	GetAll(ctx context.Context, profileID int64, isAdmin bool, cursor *sh.Cursor) (keys []model.ApiKey, err error)
 	Get(ctx context.Context, profileID, ID int64, isAdmin bool) (keys *model.ApiKey, err error)
 	Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error
