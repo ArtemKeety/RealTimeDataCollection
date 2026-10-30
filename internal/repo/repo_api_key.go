@@ -100,15 +100,16 @@ func (r *RepositoryAPIKey) CountByTwin(ctx context.Context, twinID int64) (c int
 	return c, nil
 }
 
-func (r *RepositoryAPIKey) FindTwinIDByHashKey(ctx context.Context, hashKey string) (twinID int64, err error) {
-	db := r.db.WithContext(ctx).Model(&model.ApiKey{})
+func (r *RepositoryAPIKey) FindTwinIDByHashKey(ctx context.Context, hashKey string) (int64, error) {
+	apiKey := &model.ApiKey{}
+	db := r.db.WithContext(ctx)
 	query := db.Select("twin_id")
 	query = query.Where("hash_key = ?", hashKey)
-	query = query.Take(&twinID)
+	query = query.Take(apiKey)
 	if err := query.Error; err != nil {
-		return twinID, err
+		return 0, err
 	}
-	return twinID, nil
+	return apiKey.TwinID, nil
 }
 
 func (r *RepositoryAPIKey) Delete(ctx context.Context, ID int64) error {
