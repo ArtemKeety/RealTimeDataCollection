@@ -14,6 +14,7 @@ type IProfileService interface {
 	Login(ctx context.Context, profile *sh.CreateProfile) (*sh.AnswerTokens, error)
 	Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerTokens, error)
 	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error)
+	LogOut(ctx context.Context, t *sh.Tokens) error
 }
 
 type ICompanyService interface {

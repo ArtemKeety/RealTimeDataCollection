@@ -112,3 +112,17 @@ func (h *ProfileHandler) GetAll(c fiber.Ctx) error {
 
 	return c.JSON(profiles)
 }
+
+func (h *ProfileHandler) LogOut(c fiber.Ctx) error {
+	logger := log.WithContext(c)
+	token := &sh.Tokens{}
+	if err := c.Bind().Body(token); err != nil {
+		logger.Error("Error binding request body: %v", err)
+		return fiber.NewError(422, err.Error())
+	}
+	if err := h.service.Profile.LogOut(c.Context(), token); err != nil {
+		return fiber.NewError(500, err.Error())
+	}
+	c.Status(204)
+	return nil
+}
