@@ -21,6 +21,7 @@ type IProfileHandler interface {
 	UpdateToken(c fiber.Ctx) error
 	GetCurrent(c fiber.Ctx) error
 	GetAll(c fiber.Ctx) error
+	LogOut(c fiber.Ctx) error
 }
 
 type ICompanyHandler interface {
@@ -53,12 +54,20 @@ type IGranularityHandler interface {
 	Delete(c fiber.Ctx) error
 }
 
+type IApiKeyHandler interface {
+	Create(c fiber.Ctx) error
+	GetAll(c fiber.Ctx) error
+	Get(c fiber.Ctx) error
+	Delete(c fiber.Ctx) error
+}
+
 type Handler struct {
 	Profile     IProfileHandler
 	Company     ICompanyHandler
 	Twin        ITwinHandler
 	Measurement IMeasurementHandler
 	Granularity IGranularityHandler
+	ApiKey      IApiKeyHandler
 }
 
 func NewHandler(s *service.Service) *Handler {
@@ -68,6 +77,7 @@ func NewHandler(s *service.Service) *Handler {
 		Twin:        NewTwinHandler(s),
 		Measurement: NewMeasurementHandler(s),
 		Granularity: NewGranularityHandler(s),
+		ApiKey:      NewApiKeyHandler(s),
 	}
 }
 
@@ -140,6 +150,7 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 		profile.Post("/sign-up", h.Profile.Create)
 		profile.Post("/sign-in", h.Profile.Login)
 		profile.Post("/refresh", h.Profile.UpdateToken)
+		profile.Post("/logout", h.Profile.LogOut)
 		profile.Get("", authMiddleware, h.Profile.GetAll)
 		profile.Get("/:id<int>", authMiddleware, h.Profile.Get)
 		profile.Get("/current", authMiddleware, h.Profile.GetCurrent)
@@ -162,17 +173,24 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 	{
 		measurement.Get("", h.Measurement.GetAll)
 		measurement.Get("/:id<int>", h.Measurement.Get)
-		measurement.Post("", authMiddleware, h.Measurement.Create)
-		measurement.Put("", authMiddleware, h.Measurement.Update)
-		measurement.Delete("/:id<int>", authMiddleware, h.Measurement.Delete)
+		measurement.Post("", h.Measurement.Create)
+		measurement.Put("", h.Measurement.Update)
+		measurement.Delete("/:id<int>", h.Measurement.Delete)
 	}
-	granularity := app.Group("/granularity")
+	granularity := app.Group("/granularity", authMiddleware)
 	{
 		granularity.Get("", h.Granularity.GetAll)
 		granularity.Get("/:id<int>", h.Granularity.Get)
-		granularity.Post("", authMiddleware, h.Granularity.Create)
-		granularity.Put("", authMiddleware, h.Granularity.Update)
-		granularity.Delete("/:id<int>", authMiddleware, h.Granularity.Delete)
+		granularity.Post("", h.Granularity.Create)
+		granularity.Put("", h.Granularity.Update)
+		granularity.Delete("/:id<int>", h.Granularity.Delete)
+	}
+	apiKey := app.Group("/api-key", authMiddleware)
+	{
+		apiKey.Get("", h.ApiKey.GetAll)
+		apiKey.Post("", h.ApiKey.Create)
+		apiKey.Get("/:id<int>", h.ApiKey.Get)
+		apiKey.Delete("/:id<int>", h.ApiKey.Delete)
 	}
 
 	return app, nil
