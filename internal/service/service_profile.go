@@ -152,3 +152,10 @@ func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model
 	}
 	return profiles, nil
 }
+
+func (s *ProfileService) LogOut(ctx context.Context, t *sh.Tokens) error {
+	if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
+		return err
+	}
+	return nil
+}
