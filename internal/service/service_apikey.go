@@ -85,7 +85,7 @@ func (s *ApiKeyService) Create(ctx context.Context, input *sh.CreateApiKey, prof
 
 func (s *ApiKeyService) Valid(ctx context.Context, key string) (int64, error) {
 	hashKey := utils.SimpleHash(key)
-	twinID, err := s.repo.ApiKey.Exist(ctx, hashKey)
+	twinID, err := s.repo.ApiKey.FindTwinIDByHashKey(ctx, hashKey)
 	if err != nil {
 		return twinID, err
 	}

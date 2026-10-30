@@ -104,7 +104,7 @@ func (r *RepositoryAPIKey) CountByTwin(ctx context.Context, twinID int64) (c int
 	return c, nil
 }
 
-func (r *RepositoryAPIKey) Exist(ctx context.Context, hashKey string) (twinID int64, err error) {
+func (r *RepositoryAPIKey) FindTwinIDByHashKey(ctx context.Context, hashKey string) (twinID int64, err error) {
 	db := r.db.WithContext(ctx).Model(&model.ApiKey{})
 	query := db.Select("twin_id")
 	query = query.Where("hash_key = ?", hashKey)
