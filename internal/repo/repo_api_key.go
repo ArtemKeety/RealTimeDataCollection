@@ -124,12 +124,15 @@ func (r *RepositoryAPIKey) Delete(ctx context.Context, ID int64) error {
 	return nil
 }
 
-func (r *RepositoryAPIKey) IsOwner(ctx context.Context, profileID, ID int64) (exist bool, err error) {
+func (r *RepositoryAPIKey) HasAccess(ctx context.Context, profileID, ID int64) (exist bool, err error) {
 	db := r.db.WithContext(ctx)
+
 	sub := db.Model(&model.ApiKey{})
 	sub = sub.Select("1")
-	sub = sub.Where("profile_id = ?", profileID)
-	sub = sub.Where("id = ?", ID)
+	sub = sub.Joins("JOIN energy_twin on energy_twin.id = api_key.twin_id")
+	sub = sub.Joins("JOIN profile_company on profile_company.company_id = energy_twin.company_id")
+	sub = sub.Where("profile_company.profile_id = ?", profileID)
+	sub = sub.Where("api_key.id = ?", ID)
 
 	query := db.Raw("SELECT EXISTS(?)", sub).Scan(&exist)
 	if err := query.Error; err != nil {

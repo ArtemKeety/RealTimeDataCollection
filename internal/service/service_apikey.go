@@ -134,7 +134,7 @@ func (s *ApiKeyService) Delete(ctx context.Context, profileID, ID int64, isAdmin
 		return fmt.Errorf("limit exceeded")
 	}
 	err = s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		ok, err := repo.ApiKey.IsOwner(ctx, profileID, ID)
+		ok, err := repo.ApiKey.HasAccess(ctx, profileID, ID)
 		if err != nil {
 			return err
 		}

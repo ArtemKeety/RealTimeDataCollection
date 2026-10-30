@@ -67,7 +67,7 @@ type IRepositoryApiKey interface {
 	GetAllByProfile(ctx context.Context, cursor *sh.Cursor, profileID int64) ([]model.ApiKey, error)
 	CountByTwin(ctx context.Context, twinID int64) (c int64, err error)
 	FindTwinIDByHashKey(ctx context.Context, hashKey string) (twinID int64, err error)
-	IsOwner(ctx context.Context, profileID, ID int64) (exist bool, err error)
+	HasAccess(ctx context.Context, profileID, ID int64) (exist bool, err error)
 }
 
 type Repository struct {
