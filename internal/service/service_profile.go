@@ -42,7 +42,11 @@ func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *
 
 func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
 	profile, err := s.txMgr.WithResult(ctx, func(ctx context.Context, repo *repo.Repository) (*model.Profile, error) {
-		if findProfile, _ := repo.Profile.Exist(ctx, input); findProfile != nil {
+		user, err := repo.Profile.Exist(ctx, input)
+		if err != nil {
+			return nil, err
+		}
+		if user != nil {
 			return nil, fmt.Errorf("Profile with login '%s' or email '%s' already exists", input.Login, input.Email)
 		}
 		hash_password, err := utils.GetHashPassword(input.Password)
@@ -88,14 +92,17 @@ func (s *ProfileService) Get(ctx context.Context, id int64) (*model.Profile, err
 }
 
 func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
-	profile, err := s.repo.Profile.Exist(ctx, input)
+	user, err := s.repo.Profile.Exist(ctx, input)
 	if err != nil {
 		return nil, err
 	}
-	if !utils.CheckHash(input.Password, profile.PasswordHash) {
+	if user == nil {
+		return nil, fmt.Errorf("Profile not found")
+	}
+	if !utils.CheckHash(input.Password, user.PasswordHash) {
 		return nil, fmt.Errorf("Incorrect password")
 	}
-	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
+	accessToken, err := utils.GenerateToken(user, s.accessTime, s.secret)
 	if err != nil {
 		return nil, err
 	}
@@ -103,13 +110,13 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 	if err != nil {
 		return nil, err
 	}
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, user, s.refreshTime); err != nil {
 		return nil, err
 	}
 	tokens := &sh.AnswerTokens{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ID:           profile.ID,
+		ID:           user.ID,
 	}
 	return tokens, err
 }
