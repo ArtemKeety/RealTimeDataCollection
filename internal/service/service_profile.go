@@ -130,6 +130,9 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerT
 	if err != nil {
 		return nil, err
 	}
+	if profile == nil {
+		return nil, fmt.Errorf("Profile not found")
+	}
 	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
 	if err != nil {
 		return nil, err
