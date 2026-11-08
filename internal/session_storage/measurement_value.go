@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strconv"
 
@@ -72,7 +73,7 @@ func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([
 
 	res := s.Val()
 	if len(res) == 0 {
-		return []model.MeasurementValue{}, nil
+		return nil, fmt.Errorf("len values is 0")
 	}
 
 	err := r.redis.RPush(ctx, saveList, key).Err()
