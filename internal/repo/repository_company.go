@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -34,10 +35,15 @@ func (r *RepositoryCompany) Create(ctx context.Context, ownerID int64, input *sh
 		OwnerID: ownerID,
 	}
 	query := r.db.WithContext(ctx).Create(company)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
 		return nil, err
+	default:
+		return company, nil
 	}
-	return company, nil
 }
 
 func (r *RepositoryCompany) IsOwner(ctx context.Context, profileID, CompanyID int64) (exist bool, err error) {
@@ -76,10 +82,15 @@ func (r *RepositoryCompany) AddMember(ctx context.Context, input *sh.IncludeInCo
 		CompanyID: input.CompanyID,
 	}
 	query := r.db.WithContext(ctx).Create(add)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return AlreadyExists
+	case err != nil:
 		return err
+	default:
+		return nil
 	}
-	return nil
 }
 
 func (r *RepositoryCompany) Get(ctx context.Context, ID int64) (*model.Company, error) {
@@ -87,10 +98,15 @@ func (r *RepositoryCompany) Get(ctx context.Context, ID int64) (*model.Company, 
 	db := r.db.WithContext(ctx)
 	query := db.Model(company)
 	query = query.First(company, ID)
-	if err := query.Error; err != nil {
-		return company, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return company, nil
 	}
-	return company, nil
 }
 
 func (r *RepositoryCompany) GetByProfile(ctx context.Context, ID int64, profileID int64) (*model.Company, error) {
@@ -103,10 +119,15 @@ func (r *RepositoryCompany) GetByProfile(ctx context.Context, ID int64, profileI
 	query = query.Where("company.id IN (?)", access)
 
 	query = query.First(company, ID)
-	if err := query.Error; err != nil {
-		return company, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return company, nil
 	}
-	return company, nil
 }
 
 func (r *RepositoryCompany) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Company, error) {

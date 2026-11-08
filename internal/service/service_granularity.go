@@ -39,6 +39,9 @@ func (s *GranularityService) Get(ctx context.Context, ID int64) (*model.Granular
 	if err != nil {
 		return nil, err
 	}
+	if res == nil {
+		return nil, fmt.Errorf("Granularity not found")
+	}
 	return res, nil
 }
 

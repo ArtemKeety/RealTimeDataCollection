@@ -39,6 +39,9 @@ func (s *MeasurementService) Get(ctx context.Context, ID int64) (*model.Measurem
 	if err != nil {
 		return nil, err
 	}
+	if res == nil {
+		return nil, fmt.Errorf("Measurement not found")
+	}
 	return res, nil
 }
 

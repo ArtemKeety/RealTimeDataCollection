@@ -11,10 +11,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-var (
-	AlreadyExists = errors.New("already exists")
-)
-
 type RepositoryProfile struct {
 	db *gorm.DB
 }

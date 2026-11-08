@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 )
@@ -23,20 +24,30 @@ func (r *RepoGranularity) Create(ctx context.Context, input *sh.CreateGranularit
 		Name: input.Name,
 	}
 	query := r.db.WithContext(ctx).Create(g)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
 		return nil, err
+	default:
+		return g, nil
 	}
-	return g, nil
 }
 
 func (r *RepoGranularity) Get(ctx context.Context, ID int64) (*model.Granularity, error) {
 	g := &model.Granularity{}
 	db := r.db.WithContext(ctx).Model(&model.Granularity{})
 	query := db.First(g, ID)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
 		return nil, err
+	default:
+		return g, nil
 	}
-	return g, nil
 }
 
 func (r *RepoGranularity) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Granularity, error) {

@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 )
@@ -25,10 +26,15 @@ func (r *RepositoryAPIKey) Create(ctx context.Context, input *sh.CreateApiKey, p
 		HashKey:   input.HashKey,
 	}
 	query := r.db.WithContext(ctx).Create(key)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
 		return nil, err
+	default:
+		return key, nil
 	}
-	return key, nil
 }
 
 func (r *RepositoryAPIKey) Get(ctx context.Context, ID int64) (*model.ApiKey, error) {
@@ -36,10 +42,15 @@ func (r *RepositoryAPIKey) Get(ctx context.Context, ID int64) (*model.ApiKey, er
 	db := r.db.WithContext(ctx)
 	query := db.Model(&model.ApiKey{})
 	query = query.First(key, ID)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
 		return nil, err
+	default:
+		return key, nil
 	}
-	return key, nil
 }
 
 func (r *RepositoryAPIKey) GetByProfile(ctx context.Context, profileID, ID int64) (*model.ApiKey, error) {
@@ -52,10 +63,15 @@ func (r *RepositoryAPIKey) GetByProfile(ctx context.Context, profileID, ID int64
 	query = query.Where("profile_company.profile_id = ?", profileID)
 
 	query = query.First(apiKey, ID)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
 		return nil, err
+	default:
+		return apiKey, nil
 	}
-	return apiKey, nil
 }
 
 func (r *RepositoryAPIKey) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.ApiKey, error) {

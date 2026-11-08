@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 )
@@ -23,20 +24,30 @@ func (r *RepositoryMeasurement) Create(ctx context.Context, input *sh.CreateMeas
 		Name: input.Name,
 	}
 	query := r.db.WithContext(ctx).Create(m)
-	if err := query.Error; err != nil {
-		return m, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
+		return nil, err
+	default:
+		return m, nil
 	}
-	return m, nil
 }
 
 func (r *RepositoryMeasurement) Get(ctx context.Context, ID int64) (*model.Measurement, error) {
 	m := &model.Measurement{}
 	db := r.db.WithContext(ctx).Model(&model.Measurement{})
 	query := db.First(m, ID)
-	if err := query.Error; err != nil {
-		return m, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return m, nil
 	}
-	return m, nil
 }
 
 func (r *RepositoryMeasurement) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Measurement, error) {

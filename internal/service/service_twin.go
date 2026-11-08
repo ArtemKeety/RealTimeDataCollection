@@ -96,6 +96,9 @@ func (s *TwinService) Get(ctx context.Context, isAdmin bool, profileID, twinID i
 	if err != nil {
 		return nil, err
 	}
+	if twin == nil {
+		return nil, fmt.Errorf("twin %d not found", twinID)
+	}
 	return twin, nil
 }
 

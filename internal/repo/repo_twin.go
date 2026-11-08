@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -44,11 +45,15 @@ func (r *RepositoryTwin) Create(ctx context.Context, input *sh.CreateTwin) (*mod
 		CompanyID: input.CompanyID,
 	}
 	query := r.db.WithContext(ctx).Create(twin)
-	if err := query.Error; err != nil {
-		return twin, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
+		return nil, err
+	default:
+		return twin, nil
 	}
-
-	return twin, nil
 }
 
 func (r *RepositoryTwin) Get(ctx context.Context, ID int64) (*model.Twin, error) {
@@ -57,10 +62,15 @@ func (r *RepositoryTwin) Get(ctx context.Context, ID int64) (*model.Twin, error)
 	query := db.Model(&model.Twin{})
 
 	query = query.First(twin, ID)
-	if err := query.Error; err != nil {
-		return twin, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return twin, nil
 	}
-	return twin, nil
 }
 
 func (r *RepositoryTwin) GetByProfile(ctx context.Context, profileID, ID int64) (*model.Twin, error) {
@@ -73,10 +83,15 @@ func (r *RepositoryTwin) GetByProfile(ctx context.Context, profileID, ID int64) 
 	query = query.Where("energy_twin.company_id in (?)", access)
 
 	query = query.First(twin, ID)
-	if err := query.Error; err != nil {
-		return twin, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return twin, nil
 	}
-	return twin, nil
 }
 
 func (r *RepositoryTwin) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Twin, error) {

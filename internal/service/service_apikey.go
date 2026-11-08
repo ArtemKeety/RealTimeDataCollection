@@ -116,6 +116,9 @@ func (s *ApiKeyService) Get(ctx context.Context, profileID, ID int64, isAdmin bo
 	if err != nil {
 		return nil, err
 	}
+	if keys == nil {
+		return nil, fmt.Errorf("No found apiKey")
+	}
 	return keys, nil
 }
 

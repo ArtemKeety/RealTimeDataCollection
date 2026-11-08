@@ -85,6 +85,9 @@ func (s *CompanyService) Get(ctx context.Context, id int64, isAdmin bool, profil
 	if err != nil {
 		return nil, err
 	}
+	if company == nil {
+		return nil, fmt.Errorf("company %d not found", id)
+	}
 	return company, nil
 }
 
