@@ -103,7 +103,9 @@ func InitDB(conf *DbConfig) (*gorm.DB, error) {
 	)
 
 	log.Println("InitDB: started...")
-	db, err := gorm.Open(sqlite.Open(conf.url), &gorm.Config{Logger: gormLogger})
+	db, err := gorm.Open(sqlite.Open(conf.url), &gorm.Config{
+		Logger: gormLogger, TranslateError: true,
+	})
 	if err != nil {
 		log.Printf("InitDB: gorm.Open failed: %v", err)
 		return nil, err
