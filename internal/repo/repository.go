@@ -11,7 +11,7 @@ import (
 type IProfileRepository interface {
 	LockByID(ctx context.Context, ID int64) error
 	Create(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error)
-	Exist(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error)
+	Exists(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error)
 	Get(ctx context.Context, ID int64) (*model.Profile, error)
 	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error)
 }

@@ -3,11 +3,16 @@ package repo
 import (
 	sh "EnergyProject/internal/schemes"
 	"context"
+	"errors"
 
 	"EnergyProject/internal/model"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+)
+
+var (
+	AlreadyExists = errors.New("already exists")
 )
 
 type RepositoryProfile struct {
@@ -18,7 +23,7 @@ func NewRepositoryProfile(db *gorm.DB) *RepositoryProfile {
 	return &RepositoryProfile{db: db}
 }
 
-func (r *RepositoryProfile) Exist(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error) {
+func (r *RepositoryProfile) Exists(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error) {
 	profile := &model.Profile{}
 	db := r.db.WithContext(ctx)
 	query := db.Where("login = ?", input.Login)
@@ -26,10 +31,15 @@ func (r *RepositoryProfile) Exist(ctx context.Context, input *sh.CreateProfile) 
 		query = query.Or("email = ?", input.Email)
 	}
 	query = query.First(profile)
-	if err := query.Error; err != nil {
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
 		return nil, err
+	default:
+		return profile, nil
 	}
-	return profile, nil
 }
 
 func (r *RepositoryProfile) Create(ctx context.Context, input *sh.CreateProfile) (*model.Profile, error) {
@@ -39,19 +49,29 @@ func (r *RepositoryProfile) Create(ctx context.Context, input *sh.CreateProfile)
 		PasswordHash: input.Password,
 	}
 	query := r.db.WithContext(ctx).Create(profile)
-	if err := query.Error; err != nil {
-		return profile, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return nil, AlreadyExists
+	case err != nil:
+		return nil, err
+	default:
+		return profile, nil
 	}
-	return profile, nil
 }
 
 func (r *RepositoryProfile) Get(ctx context.Context, ID int64) (*model.Profile, error) {
 	profile := &model.Profile{}
 	query := r.db.WithContext(ctx).First(profile, ID)
-	if err := query.Error; err != nil {
-		return profile, err
+	err := query.Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	default:
+		return profile, nil
 	}
-	return profile, nil
 }
 
 func (r *RepositoryProfile) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error) {

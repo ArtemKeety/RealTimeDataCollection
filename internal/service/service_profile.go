@@ -42,7 +42,7 @@ func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *
 
 func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
 	profile, err := s.txMgr.WithResult(ctx, func(ctx context.Context, repo *repo.Repository) (*model.Profile, error) {
-		user, err := repo.Profile.Exist(ctx, input)
+		user, err := repo.Profile.Exists(ctx, input)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +92,7 @@ func (s *ProfileService) Get(ctx context.Context, id int64) (*model.Profile, err
 }
 
 func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*sh.AnswerTokens, error) {
-	user, err := s.repo.Profile.Exist(ctx, input)
+	user, err := s.repo.Profile.Exists(ctx, input)
 	if err != nil {
 		return nil, err
 	}
