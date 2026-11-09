@@ -24,16 +24,25 @@ type IAuthSession interface {
 	Del(ctx context.Context, token string) error
 }
 
+type IMeasurementValueStorage interface {
+	Enqueue(ctx context.Context, value model.MeasurementValue) error
+	EnqueueBatch(ctx context.Context, values []model.MeasurementValue) error
+	ClaimBatch(ctx context.Context, key string) ([]model.MeasurementValue, error)
+	Ack(ctx context.Context, key string) error
+}
+
 type Storage struct {
-	Limit IRateLimitStorage
-	Lock  ILockStorage
-	Auth  IAuthSession
+	Limit            IRateLimitStorage
+	Lock             ILockStorage
+	Auth             IAuthSession
+	MeasurementValue IMeasurementValueStorage
 }
 
 func NewStorage(r *redis.Client) *Storage {
 	return &Storage{
-		Limit: NewRateLimitStorage(r),
-		Lock:  NewLockStorage(r),
-		Auth:  NewAuthSession(r),
+		Limit:            NewRateLimitStorage(r),
+		Lock:             NewLockStorage(r),
+		Auth:             NewAuthSession(r),
+		MeasurementValue: NewMeasurementValue(r),
 	}
 }
