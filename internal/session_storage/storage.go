@@ -25,7 +25,7 @@ type IAuthSession interface {
 }
 
 type IMeasurementValueStorage interface {
-	Enqueue(ctx context.Context, value model.MeasurementValue) error
+	Enqueue(ctx context.Context, value *model.MeasurementValue) error
 	EnqueueBatch(ctx context.Context, values []model.MeasurementValue) error
 	ClaimBatch(ctx context.Context, key string) ([]model.MeasurementValue, error)
 	Ack(ctx context.Context, key string) error

@@ -4,7 +4,6 @@ import (
 	"EnergyProject/internal/model"
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
 	"strconv"
 
@@ -32,7 +31,7 @@ func NewMeasurementValue(r *redis.Client) *MeasurementValueStorage {
 	}
 }
 
-func (r *MeasurementValueStorage) Enqueue(ctx context.Context, value model.MeasurementValue) error {
+func (r *MeasurementValueStorage) Enqueue(ctx context.Context, value *model.MeasurementValue) error {
 	v, err := json.Marshal(value)
 	if err != nil {
 		return err
@@ -73,7 +72,7 @@ func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([
 
 	res := s.Val()
 	if len(res) == 0 {
-		return nil, fmt.Errorf("len values is 0")
+		return nil, nil
 	}
 
 	err := r.redis.RPush(ctx, saveList, key).Err()

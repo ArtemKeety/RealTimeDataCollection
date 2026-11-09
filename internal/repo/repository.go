@@ -70,22 +70,28 @@ type IRepositoryApiKey interface {
 	HasAccess(ctx context.Context, profileID, ID int64) (exist bool, err error)
 }
 
+type IRepositoryMeasurementValue interface {
+	Add(ctx context.Context, values []model.MeasurementValue) error
+}
+
 type Repository struct {
-	Twin        IRepositoryTwin
-	Profile     IProfileRepository
-	Company     IRepositoryCompany
-	Measurement IRepositoryMeasurement
-	Granularity IRepositoryGranularity
-	ApiKey      IRepositoryApiKey
+	Twin             IRepositoryTwin
+	Profile          IProfileRepository
+	Company          IRepositoryCompany
+	Measurement      IRepositoryMeasurement
+	Granularity      IRepositoryGranularity
+	ApiKey           IRepositoryApiKey
+	MeasurementValue IRepositoryMeasurementValue
 }
 
 func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{
-		Twin:        NewRepositoryTwin(db),
-		Profile:     NewRepositoryProfile(db),
-		Company:     NewRepositoryCompany(db),
-		Measurement: NewRepositoryMeasurement(db),
-		Granularity: NewRepoGranularity(db),
-		ApiKey:      NewRepositoryAPIKey(db),
+		Twin:             NewRepositoryTwin(db),
+		Profile:          NewRepositoryProfile(db),
+		Company:          NewRepositoryCompany(db),
+		Measurement:      NewRepositoryMeasurement(db),
+		Granularity:      NewRepoGranularity(db),
+		ApiKey:           NewRepositoryAPIKey(db),
+		MeasurementValue: NewRepositoryMeasurementValue(db),
 	}
 }
