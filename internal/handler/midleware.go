@@ -47,7 +47,7 @@ func (Middleware) authHandler(secretKey []byte) fiber.Handler {
 	return auth
 }
 
-func (s *Middleware) ApiKey() fiber.Handler {
+func (s *Middleware) ApiKeyHandler() fiber.Handler {
 	auth := keyauth.New(keyauth.Config{
 		Validator: func(c fiber.Ctx, key string) (bool, error) {
 			id, err := s.service.ApiKey.Valid(c.Context(), key)

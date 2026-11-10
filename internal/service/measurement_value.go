@@ -28,9 +28,12 @@ func NewMeasurementValueService(r *repo.Repository, s *session.Storage, txMgr *r
 	}
 }
 
-func (s *MeasurementValueService) InsertManyFull(ctx context.Context, values []sh.MeasurementValueFull) error {
+func (s *MeasurementValueService) InsertManyFull(ctx context.Context, isAdmin bool, values []sh.MeasurementValueFull) error {
 	if len(values) == 0 {
 		return ErrEmptyValues
+	}
+	if !isAdmin {
+		return fmt.Errorf("only admin")
 	}
 	models := make([]model.MeasurementValue, len(values))
 	for i := range values {

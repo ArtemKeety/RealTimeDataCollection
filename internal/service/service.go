@@ -56,7 +56,7 @@ type IApiKeyService interface {
 }
 
 type IMeasurementValueService interface {
-	InsertManyFull(ctx context.Context, values []sh.MeasurementValueFull) error
+	InsertManyFull(ctx context.Context, isAdmin bool, values []sh.MeasurementValueFull) error
 	InsertMany(ctx context.Context, twinID int64, values []sh.MeasurementValue) error
 	Insert(ctx context.Context, twinID int64, value *sh.MeasurementValue) error
 	ProcessBatch(ctx context.Context) error

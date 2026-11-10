@@ -88,7 +88,7 @@ func (h *CompanyHandler) Get(c fiber.Ctx) error {
 
 func (h *CompanyHandler) GetAll(c fiber.Ctx) error {
 	logger := log.WithContext(c)
-	var cursor *sh.Cursor = new(sh.Cursor)
+	var cursor *sh.Cursor = &sh.Cursor{}
 	if err := c.Bind().Query(cursor); err != nil {
 		logger.Error("Error binding request query: %v", err)
 		return fiber.NewError(422, err.Error())

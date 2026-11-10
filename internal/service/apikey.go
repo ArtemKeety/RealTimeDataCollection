@@ -89,9 +89,6 @@ func (s *ApiKeyService) Valid(ctx context.Context, key string) (int64, error) {
 	if err != nil {
 		return twinID, err
 	}
-	if twinID < 1 {
-		return twinID, fmt.Errorf("No access for action")
-	}
 	return twinID, nil
 }
 

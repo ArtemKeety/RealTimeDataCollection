@@ -61,23 +61,31 @@ type IApiKeyHandler interface {
 	Delete(c fiber.Ctx) error
 }
 
+type IMeasurementValueHandler interface {
+	InsertMany(c fiber.Ctx) error
+	InsertManyFull(c fiber.Ctx) error
+	Get(c fiber.Ctx) error
+}
+
 type Handler struct {
-	Profile     IProfileHandler
-	Company     ICompanyHandler
-	Twin        ITwinHandler
-	Measurement IMeasurementHandler
-	Granularity IGranularityHandler
-	ApiKey      IApiKeyHandler
+	Profile          IProfileHandler
+	Company          ICompanyHandler
+	Twin             ITwinHandler
+	Measurement      IMeasurementHandler
+	Granularity      IGranularityHandler
+	ApiKey           IApiKeyHandler
+	MeasurementValue IMeasurementValueHandler
 }
 
 func NewHandler(s *service.Service) *Handler {
 	return &Handler{
-		Profile:     NewProfileHandler(s),
-		Company:     NewCompanyHandler(s),
-		Twin:        NewTwinHandler(s),
-		Measurement: NewMeasurementHandler(s),
-		Granularity: NewGranularityHandler(s),
-		ApiKey:      NewApiKeyHandler(s),
+		Profile:          NewProfileHandler(s),
+		Company:          NewCompanyHandler(s),
+		Twin:             NewTwinHandler(s),
+		Measurement:      NewMeasurementHandler(s),
+		Granularity:      NewGranularityHandler(s),
+		ApiKey:           NewApiKeyHandler(s),
+		MeasurementValue: NewMeasurementValueHandler(s),
 	}
 }
 
@@ -116,6 +124,7 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 	}
 
 	authMiddleware := m.authHandler([]byte(os.Getenv("SECRET_KEY")))
+	apiKeyMiddleware := m.ApiKeyHandler()
 	limitMiddleware := limiter.New(limiter.Config{
 		Max:               maxLimit,
 		Expiration:        limitTime,
@@ -191,6 +200,12 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 		apiKey.Post("", h.ApiKey.Create)
 		apiKey.Get("/:id<int>", h.ApiKey.Get)
 		apiKey.Delete("/:id<int>", h.ApiKey.Delete)
+	}
+	value := app.Group("/measurement-value")
+	{
+		value.Get("", h.MeasurementValue.Get)
+		value.Post("", h.MeasurementValue.InsertMany, apiKeyMiddleware)
+		value.Post("/admin", h.MeasurementValue.InsertManyFull, authMiddleware)
 	}
 
 	return app, nil
