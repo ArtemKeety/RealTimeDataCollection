@@ -30,8 +30,8 @@ func NewBackgroundTask(s *service.Service) *BackgroundTask {
 
 func (t *BackgroundTask) MeasurementWorker(ctx context.Context, wg *sync.WaitGroup, d time.Duration) {
 	defer wg.Done()
-	log.Printf("task 'MeasurementEnqueuer' start work, %s", t.id)
-	defer log.Printf("task 'MeasurementEnqueuer' the end, %s", t.id)
+	log.Printf("task '%s' start work", t.id)
+	defer log.Printf("task '%s' the end, ", t.id)
 	ticker := time.NewTicker(d)
 	defer ticker.Stop()
 	for {
