@@ -2,6 +2,7 @@ package repo
 
 import (
 	"EnergyProject/internal/model"
+	sh "EnergyProject/internal/schemes"
 	"context"
 
 	"gorm.io/gorm"
@@ -28,4 +29,19 @@ func (r *RepositoryMeasurementValue) Add(ctx context.Context, values []model.Mea
 		return err
 	}
 	return nil
+}
+
+func (r *RepositoryMeasurementValue) Get(ctx context.Context, v *sh.FindMeasurementValue) ([]model.MeasurementValue, error) {
+	var values []model.MeasurementValue
+	db := r.db.WithContext(ctx)
+	query := db.Model(&model.MeasurementValue{})
+	query = query.Where("measurement_value.measurement_id = ?", v.MeasurementID)
+	query = query.Where("measurement_value.granularity_id = ?", v.GranularityID)
+	query = query.Where("measurement_value.energy_twin_id = ?", v.TwinId)
+	query = query.Where("measurement_value.time BETWEEN ? AND ?", v.TimeFrom, v.TimeTo)
+	query = query.Find(&values)
+	if err := query.Error; err != nil {
+		return nil, err
+	}
+	return values, nil
 }

@@ -100,3 +100,11 @@ func (s *MeasurementValueService) ProcessBatch(ctx context.Context) error {
 	}
 	return nil
 }
+
+func (s *MeasurementValueService) Get(ctx context.Context, v *sh.FindMeasurementValue) ([]model.MeasurementValue, error) {
+	res, err := s.repo.MeasurementValue.Get(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}

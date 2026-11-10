@@ -72,6 +72,7 @@ type IRepositoryApiKey interface {
 
 type IRepositoryMeasurementValue interface {
 	Add(ctx context.Context, values []model.MeasurementValue) error
+	Get(ctx context.Context, v *sh.FindMeasurementValue) ([]model.MeasurementValue, error)
 }
 
 type Repository struct {

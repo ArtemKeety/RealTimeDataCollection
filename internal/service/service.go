@@ -55,22 +55,32 @@ type IApiKeyService interface {
 	Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error
 }
 
+type IMeasurementValueService interface {
+	InsertManyFull(ctx context.Context, values []sh.MeasurementValueFull) error
+	InsertMany(ctx context.Context, twinID int64, values []sh.MeasurementValue) error
+	Insert(ctx context.Context, twinID int64, value *sh.MeasurementValue) error
+	ProcessBatch(ctx context.Context) error
+	Get(ctx context.Context, v *sh.FindMeasurementValue) ([]model.MeasurementValue, error)
+}
+
 type Service struct {
-	Profile     IProfileService
-	Company     ICompanyService
-	Twin        ITwinService
-	Measurement IMeasurementService
-	Granularity IGranularityService
-	ApiKey      IApiKeyService
+	Profile          IProfileService
+	Company          ICompanyService
+	Twin             ITwinService
+	Measurement      IMeasurementService
+	Granularity      IGranularityService
+	ApiKey           IApiKeyService
+	MeasurementValue IMeasurementValueService
 }
 
 func NewService(r *repo.Repository, s *session.Storage, tr *repo.TransactionManager) *Service {
 	return &Service{
-		Profile:     NewProfileService(r, s, tr),
-		Company:     NewCompanyService(r, s, tr),
-		Twin:        NewTwinService(r, s, tr),
-		Measurement: NewMeasurementService(r, s, tr),
-		Granularity: NewGranularityService(r, s, tr),
-		ApiKey:      NewApiKeyService(r, s, tr),
+		Profile:          NewProfileService(r, s, tr),
+		Company:          NewCompanyService(r, s, tr),
+		Twin:             NewTwinService(r, s, tr),
+		Measurement:      NewMeasurementService(r, s, tr),
+		Granularity:      NewGranularityService(r, s, tr),
+		ApiKey:           NewApiKeyService(r, s, tr),
+		MeasurementValue: NewMeasurementValueService(r, s, tr),
 	}
 }
