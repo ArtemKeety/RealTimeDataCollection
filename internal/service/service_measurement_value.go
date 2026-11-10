@@ -92,9 +92,6 @@ func (s *MeasurementValueService) ProcessBatch(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if len(models) == 0 {
-		return nil
-	}
 	if err := s.repo.MeasurementValue.Add(ctx, models); err != nil {
 		return err
 	}

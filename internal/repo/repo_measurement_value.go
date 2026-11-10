@@ -3,7 +3,6 @@ package repo
 import (
 	"EnergyProject/internal/model"
 	"context"
-	"fmt"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -21,9 +20,8 @@ func NewRepositoryMeasurementValue(db *gorm.DB) *RepositoryMeasurementValue {
 
 func (r *RepositoryMeasurementValue) Add(ctx context.Context, values []model.MeasurementValue) error {
 	if len(values) == 0 {
-		return fmt.Errorf("len values is 0")
+		return nil
 	}
-
 	db := r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true})
 	query := db.CreateInBatches(&values, min(len(values), 500))
 	if err := query.Error; err != nil {

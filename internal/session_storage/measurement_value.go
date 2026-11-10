@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strconv"
 
@@ -65,21 +66,24 @@ func (r *MeasurementValueStorage) EnqueueBatch(ctx context.Context, values []mod
 
 func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([]model.MeasurementValue, error) {
 	rArgs := redis.LMoveMArgs{Count: r.batchSize, Order: redis.LMoveMBulk}
-	s := r.redis.LMoveM(ctx, myList, key, "LEFT", "RIGHT", rArgs)
-	if err := s.Err(); err != nil {
-		return nil, err
-	}
-
-	res := s.Val()
-	if len(res) == 0 {
-		return nil, nil
-	}
-
-	err := r.redis.RPush(ctx, saveList, key).Err()
+	pipe := r.redis.TxPipeline()
+	pipe.LMoveM(ctx, myList, key, "LEFT", "RIGHT", rArgs)
+	pipe.RPush(ctx, saveList, key)
+	result, err := pipe.Exec(ctx)
 	if err != nil {
 		return nil, err
 	}
-
+	lMoveCmd, ok := result[0].(*redis.StringSliceCmd)
+	if !ok {
+		return nil, fmt.Errorf("unexpected type: %T", result[0])
+	}
+	res, err := lMoveCmd.Result()
+	if err != nil {
+		return nil, err
+	}
+	if len(res) == 0 {
+		return nil, nil
+	}
 	values := make([]model.MeasurementValue, len(res))
 	for idx, str := range res {
 		err := json.Unmarshal([]byte(str), &values[idx])
@@ -87,7 +91,6 @@ func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([
 			return nil, err
 		}
 	}
-
 	return values, nil
 }
 
