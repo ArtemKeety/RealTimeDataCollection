@@ -1,6 +1,7 @@
 package main
 
 import (
+	bt "EnergyProject/internal/background_task"
 	"EnergyProject/internal/database"
 	"EnergyProject/internal/handler"
 	"EnergyProject/internal/repo"
@@ -12,6 +13,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -19,14 +21,18 @@ import (
 )
 
 func main() {
-
 	cfg, err := utils.Load()
 	if err != nil {
 		panic("Error read console" + err.Error())
 	}
 
 	if err := godotenv.Load(); err != nil {
-		panic("Error loading .env" + err.Error())
+		log.Printf("warning: .env not loaded: %v", err)
+	}
+
+	workerTime, err := time.ParseDuration(os.Getenv("WORKER_TIME"))
+	if err != nil {
+		panic(err.Error())
 	}
 
 	log.Println("Starting server...")
@@ -68,9 +74,20 @@ func main() {
 		}
 	}()
 
+	backgroundCtx, backgroundCancel := context.WithCancel(context.Background())
+	wg := &sync.WaitGroup{}
+	for i := 0; i < cfg.CBW; i++ {
+		backgroundTask := bt.NewBackgroundTask(s)
+		wg.Add(1)
+		go backgroundTask.MeasurementWorker(backgroundCtx, wg, workerTime)
+	}
+
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
+
+	backgroundCancel()
+	wg.Wait()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

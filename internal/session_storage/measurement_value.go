@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -70,7 +71,10 @@ func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([
 	pipe.LMoveM(ctx, myList, key, "LEFT", "RIGHT", rArgs)
 	pipe.RPush(ctx, saveList, key)
 	result, err := pipe.Exec(ctx)
-	if err != nil {
+	switch {
+	case errors.Is(err, redis.Nil):
+		return nil, nil
+	case err != nil:
 		return nil, err
 	}
 	lMoveCmd, ok := result[0].(*redis.StringSliceCmd)
@@ -80,9 +84,6 @@ func (r *MeasurementValueStorage) ClaimBatch(ctx context.Context, key string) ([
 	res, err := lMoveCmd.Result()
 	if err != nil {
 		return nil, err
-	}
-	if len(res) == 0 {
-		return nil, nil
 	}
 	values := make([]model.MeasurementValue, len(res))
 	for idx, str := range res {
