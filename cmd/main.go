@@ -30,11 +30,6 @@ func main() {
 		log.Printf("warning: .env not loaded: %v", err)
 	}
 
-	workerTime, err := time.ParseDuration(os.Getenv("WORKER_TIME"))
-	if err != nil {
-		panic(err.Error())
-	}
-
 	log.Println("Starting server...")
 
 	conf, err := database.NewDbConfigConfig()
@@ -61,6 +56,8 @@ func main() {
 	h := handler.NewHandler(s)
 	middleware := handler.NewMiddleware(s)
 
+	measurementValueTask := bt.NewMeasurementValueTask(s)
+
 	app, err := h.InitRouter(middleware)
 	if err != nil {
 		panic("Error with init app" + err.Error())
@@ -77,9 +74,9 @@ func main() {
 	backgroundCtx, backgroundCancel := context.WithCancel(context.Background())
 	wg := &sync.WaitGroup{}
 	for i := 0; i < cfg.CBW; i++ {
-		backgroundTask := bt.NewBackgroundTask(s)
+		worker := bt.NewBackgroundWorker()
 		wg.Add(1)
-		go backgroundTask.MeasurementWorker(backgroundCtx, wg, workerTime)
+		go worker.Run(backgroundCtx, wg, measurementValueTask.Insert)
 	}
 
 	quit := make(chan os.Signal, 1)
