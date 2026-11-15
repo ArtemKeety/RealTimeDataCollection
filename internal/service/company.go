@@ -56,12 +56,14 @@ func (s *CompanyService) Create(ctx context.Context, ownerID int64, input *sh.Cr
 		}
 		return company, nil
 	})
-
-	return result, err
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 func (s *CompanyService) AddMember(ctx context.Context, isAdmin bool, profileID int64, input *sh.IncludeInCompany) error {
-	return s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
+	err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
 		ok, err := repo.Company.IsOwner(ctx, profileID, input.CompanyID)
 		if err != nil {
 			return err
@@ -74,6 +76,10 @@ func (s *CompanyService) AddMember(ctx context.Context, isAdmin bool, profileID 
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func (s *CompanyService) Get(ctx context.Context, id int64, isAdmin bool, profileID int64) (company *model.Company, err error) {
