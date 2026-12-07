@@ -9,16 +9,18 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 )
 
 type ProfileService struct {
-	repo        *repo.Repository
-	sessions    *session.Storage
-	txMgr       *repo.TransactionManager
-	accessTime  time.Duration
-	refreshTime time.Duration
-	secret      string
+	repo         *repo.Repository
+	sessions     *session.Storage
+	txMgr        *repo.TransactionManager
+	accessTime   time.Duration
+	refreshTime  time.Duration
+	secret       string
+	refreshLimit int64
 }
 
 func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *repo.TransactionManager) *ProfileService {
@@ -30,13 +32,18 @@ func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *
 	if err != nil {
 		panic("read from env")
 	}
+	refreshLimit, err := strconv.ParseInt(os.Getenv("REFRESH_LIMIT"), 10, 64)
+	if err != nil {
+		panic("read from env")
+	}
 	return &ProfileService{
-		repo:        repo,
-		sessions:    sessions,
-		txMgr:       txMgr,
-		accessTime:  accessTime,
-		refreshTime: refreshTime,
-		secret:      os.Getenv("SECRET_KEY"),
+		repo:         repo,
+		sessions:     sessions,
+		txMgr:        txMgr,
+		accessTime:   accessTime,
+		refreshTime:  refreshTime,
+		secret:       os.Getenv("SECRET_KEY"),
+		refreshLimit: refreshLimit,
 	}
 }
 
@@ -126,6 +133,19 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerT
 	if err != nil {
 		return nil, err
 	}
+	lockKey := fmt.Sprintf("lock-key:%d", id)
+	if err := s.sessions.Lock.SetLock(ctx, lockKey); err != nil {
+		return nil, err
+	}
+	defer s.sessions.Lock.Unlock(ctx, lockKey)
+	limitKey := fmt.Sprintf("limit-key:%d", id)
+	countRequest, err := s.sessions.Limit.Get(ctx, limitKey)
+	if err != nil {
+		return nil, err
+	}
+	if countRequest >= s.refreshLimit {
+		return nil, fmt.Errorf("Refresh limit exceeded")
+	}
 	profile, err := s.repo.Profile.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -150,6 +170,9 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerT
 		ID:           profile.ID,
 	}
 	if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
+		return nil, err
+	}
+	if err := s.sessions.Limit.Inc(ctx, limitKey, 1*time.Minute); err != nil {
 		return nil, err
 	}
 	return tokens, nil
