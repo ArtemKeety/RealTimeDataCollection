@@ -53,7 +53,7 @@ func (s *TwinService) Create(ctx context.Context, profileID int64, isAdmin bool,
 			return nil, err
 		}
 		if !ok && !isAdmin {
-			return nil, fmt.Errorf("user %d doesn`t have access to company %d", profileID, input.CompanyID)
+			return nil, accessDenied
 		}
 		if err := repo.Company.LockByID(ctx, input.CompanyID); err != nil {
 			return nil, err
@@ -113,7 +113,7 @@ func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinI
 				return err
 			}
 			if !ok && !isAdmin {
-				return fmt.Errorf("no access to action")
+				return accessDenied
 			}
 			if err := repo.Twin.Delete(ctx, twinID); err != nil {
 				return err

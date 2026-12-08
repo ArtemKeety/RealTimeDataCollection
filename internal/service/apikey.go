@@ -7,10 +7,15 @@ import (
 	session "EnergyProject/internal/session_storage"
 	"EnergyProject/utils"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"time"
+)
+
+var (
+	accessDenied = errors.New("access denied")
 )
 
 type ApiKeyService struct {
@@ -60,7 +65,7 @@ func (s *ApiKeyService) Create(ctx context.Context, input *sh.CreateApiKey, prof
 			return err
 		}
 		if !ok && !isAdmin {
-			return fmt.Errorf("No access for action")
+			return accessDenied
 		}
 		if err := repo.Twin.LockByID(ctx, input.TwinID); err != nil {
 			return err
@@ -122,37 +127,22 @@ func (s *ApiKeyService) Get(ctx context.Context, profileID, ID int64, isAdmin bo
 }
 
 func (s *ApiKeyService) Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error {
-	lockKey := fmt.Sprintf("apiKey:lock:%d", profileID)
-	limitKey := fmt.Sprintf("apiKey:limit:%d", profileID)
-	if err := s.session.Lock.SetLock(ctx, lockKey); err != nil {
-		return err
-	}
-	defer s.session.Lock.Unlock(ctx, lockKey)
-	count, err := s.session.Limit.Get(ctx, limitKey)
-	if err != nil {
-		return err
-	}
-	if count >= s.delCount {
-		return fmt.Errorf("limit exceeded")
-	}
-	err = s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		ok, err := repo.ApiKey.HasAccess(ctx, profileID, ID)
-		if err != nil {
-			return err
-		}
-		if !ok && !isAdmin {
-			return fmt.Errorf("No access for action")
-		}
-		if err := repo.ApiKey.Delete(ctx, ID); err != nil {
-			return err
-		}
-		return nil
+	key := fmt.Sprintf("apiKey:%d", profileID)
+	_, err := s.sessionManager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
+			ok, err := repo.ApiKey.HasAccess(ctx, profileID, ID)
+			if err != nil {
+				return err
+			}
+			if !ok && !isAdmin {
+				return accessDenied
+			}
+			if err := repo.ApiKey.Delete(ctx, ID); err != nil {
+				return err
+			}
+			return nil
+		})
+		return nil, err
 	})
-	if err != nil {
-		return err
-	}
-	if err := s.session.Limit.Inc(ctx, limitKey, s.delTime); err != nil {
-		return err
-	}
-	return nil
+	return err
 }
