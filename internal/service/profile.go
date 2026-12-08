@@ -7,10 +7,16 @@ import (
 	session "EnergyProject/internal/session_storage"
 	"EnergyProject/utils"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"time"
+)
+
+var (
+	exists   = errors.New("profile already exists")
+	notFound = errors.New("profile not found")
 )
 
 type ProfileService struct {
@@ -56,7 +62,7 @@ func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) 
 			return nil, err
 		}
 		if user != nil {
-			return nil, fmt.Errorf("Profile with login '%s' or email '%s' already exists", input.Login, input.Email)
+			return nil, exists
 		}
 		hash_password, err := utils.GetHashPassword(input.Password)
 		if err != nil {
@@ -72,21 +78,12 @@ func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) 
 	if err != nil {
 		return nil, err
 	}
-	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
+	tokens, err := s.createTokens(profile)
 	if err != nil {
 		return nil, err
 	}
-	refreshToken, err := utils.GenerateUniqueString(32)
-	if err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
 		return nil, err
-	}
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
-		return nil, err
-	}
-	tokens := &sh.AnswerTokens{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ID:           profile.ID,
 	}
 	return tokens, err
 }
@@ -106,26 +103,17 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 		return nil, err
 	}
 	if user == nil {
-		return nil, fmt.Errorf("Profile not found")
+		return nil, notFound
 	}
 	if !utils.CheckHash(input.Password, user.PasswordHash) {
 		return nil, fmt.Errorf("Incorrect password")
 	}
-	accessToken, err := utils.GenerateToken(user, s.accessTime, s.secret)
+	tokens, err := s.createTokens(user)
 	if err != nil {
 		return nil, err
 	}
-	refreshToken, err := utils.GenerateUniqueString(32)
-	if err != nil {
+	if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, user, s.refreshTime); err != nil {
 		return nil, err
-	}
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, user, s.refreshTime); err != nil {
-		return nil, err
-	}
-	tokens := &sh.AnswerTokens{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ID:           user.ID,
 	}
 	return tokens, err
 }
@@ -135,46 +123,30 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerT
 	if err != nil {
 		return nil, err
 	}
-	lockKey := fmt.Sprintf("lock-key:%d", id)
-	if err := s.sessions.Lock.SetLock(ctx, lockKey); err != nil {
-		return nil, err
-	}
-	defer s.sessions.Lock.Unlock(ctx, lockKey)
-	limitKey := fmt.Sprintf("limit-key:%d", id)
-	countRequest, err := s.sessions.Limit.Get(ctx, limitKey)
+	ttl := 1 * time.Minute
+	key := fmt.Sprintf("profile:%d", id)
+	tokens, err := s.sessionManager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) (*sh.AnswerTokens, error) {
+		profile, err := s.repo.Profile.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if profile == nil {
+			return nil, notFound
+		}
+		tokens, err := s.createTokens(profile)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
+			return nil, err
+		}
+		if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
+			return nil, err
+		}
+		return tokens, nil
+	},
+	)
 	if err != nil {
-		return nil, err
-	}
-	if countRequest >= s.refreshLimit {
-		return nil, fmt.Errorf("Refresh limit exceeded")
-	}
-	profile, err := s.repo.Profile.Get(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if profile == nil {
-		return nil, fmt.Errorf("Profile not found")
-	}
-	accessToken, err := utils.GenerateToken(profile, s.accessTime, s.secret)
-	if err != nil {
-		return nil, err
-	}
-	refreshToken, err := utils.GenerateUniqueString(32)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.sessions.Auth.CreateSession(ctx, refreshToken, profile, s.refreshTime); err != nil {
-		return nil, err
-	}
-	tokens := &sh.AnswerTokens{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-		ID:           profile.ID,
-	}
-	if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
-		return nil, err
-	}
-	if err := s.sessions.Limit.Inc(ctx, limitKey, 1*time.Minute); err != nil {
 		return nil, err
 	}
 	return tokens, nil
@@ -193,4 +165,21 @@ func (s *ProfileService) LogOut(ctx context.Context, t *sh.Tokens) error {
 		return err
 	}
 	return nil
+}
+
+func (s *ProfileService) createTokens(user *model.Profile) (*sh.AnswerTokens, error) {
+	accessToken, err := utils.GenerateToken(user, s.accessTime, s.secret)
+	if err != nil {
+		return nil, err
+	}
+	refreshToken, err := utils.GenerateUniqueString(32)
+	if err != nil {
+		return nil, err
+	}
+	tokens := &sh.AnswerTokens{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ID:           user.ID,
+	}
+	return tokens, err
 }

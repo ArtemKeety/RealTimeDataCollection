@@ -105,37 +105,22 @@ func (s *TwinService) Get(ctx context.Context, isAdmin bool, profileID, twinID i
 }
 
 func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinID int64) error {
-	lockKey := fmt.Sprintf("twin:lock:%d", profileID)
-	limitKey := fmt.Sprintf("twin:limit:%d", profileID)
-	if err := s.session.Lock.SetLock(ctx, lockKey); err != nil {
-		return err
-	}
-	defer s.session.Lock.Unlock(ctx, lockKey)
-	count, err := s.session.Limit.Get(ctx, limitKey)
-	if err != nil {
-		return err
-	}
-	if count >= s.delCount {
-		return fmt.Errorf("limit exceeded")
-	}
-	err = s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
-		ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
-		if err != nil {
-			return err
-		}
-		if !ok && !isAdmin {
-			return fmt.Errorf("no access to action")
-		}
-		if err := repo.Twin.Delete(ctx, twinID); err != nil {
-			return err
-		}
-		return nil
+	key := fmt.Sprintf("twin:%d", profileID)
+	_, err := s.sessionManager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
+			ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
+			if err != nil {
+				return err
+			}
+			if !ok && !isAdmin {
+				return fmt.Errorf("no access to action")
+			}
+			if err := repo.Twin.Delete(ctx, twinID); err != nil {
+				return err
+			}
+			return nil
+		})
+		return nil, err
 	})
-	if err != nil {
-		return err
-	}
-	if err := s.session.Limit.Inc(ctx, limitKey, s.delTime); err != nil {
-		return err
-	}
-	return nil
+	return err
 }
