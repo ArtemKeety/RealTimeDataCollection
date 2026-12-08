@@ -14,12 +14,13 @@ import (
 )
 
 type ApiKeyService struct {
-	repo     *repo.Repository
-	session  *session.Storage
-	txMgr    *repo.TransactionManager
-	maxKey   int64
-	delCount int64
-	delTime  time.Duration
+	repo           *repo.Repository
+	session        *session.Storage
+	txMgr          *repo.TransactionManager
+	sessionManager *session.SessionManager
+	maxKey         int64
+	delCount       int64
+	delTime        time.Duration
 }
 
 func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *ApiKeyService {
@@ -36,12 +37,13 @@ func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.Transa
 		panic(err.Error())
 	}
 	return &ApiKeyService{
-		maxKey:   maxKey,
-		repo:     r,
-		session:  s,
-		txMgr:    txMgr,
-		delCount: delCount,
-		delTime:  delTime,
+		maxKey:         maxKey,
+		repo:           r,
+		session:        s,
+		txMgr:          txMgr,
+		delCount:       delCount,
+		delTime:        delTime,
+		sessionManager: session.NewSessionManager(s),
 	}
 }
 

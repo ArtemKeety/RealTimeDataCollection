@@ -14,16 +14,17 @@ import (
 )
 
 type ProfileService struct {
-	repo         *repo.Repository
-	sessions     *session.Storage
-	txMgr        *repo.TransactionManager
-	accessTime   time.Duration
-	refreshTime  time.Duration
-	secret       string
-	refreshLimit int64
+	repo           *repo.Repository
+	sessions       *session.Storage
+	txMgr          *repo.TransactionManager
+	accessTime     time.Duration
+	refreshTime    time.Duration
+	secret         string
+	refreshLimit   int64
+	sessionManager *session.SessionManager
 }
 
-func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *repo.TransactionManager) *ProfileService {
+func NewProfileService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *ProfileService {
 	accessTime, err := time.ParseDuration(os.Getenv("ACCESS_TOKEN_TIME"))
 	if err != nil {
 		panic("read from env")
@@ -37,13 +38,14 @@ func NewProfileService(repo *repo.Repository, sessions *session.Storage, txMgr *
 		panic("read from env")
 	}
 	return &ProfileService{
-		repo:         repo,
-		sessions:     sessions,
-		txMgr:        txMgr,
-		accessTime:   accessTime,
-		refreshTime:  refreshTime,
-		secret:       os.Getenv("SECRET_KEY"),
-		refreshLimit: refreshLimit,
+		repo:           repo,
+		sessions:       s,
+		txMgr:          txMgr,
+		accessTime:     accessTime,
+		refreshTime:    refreshTime,
+		secret:         os.Getenv("SECRET_KEY"),
+		refreshLimit:   refreshLimit,
+		sessionManager: session.NewSessionManager(s),
 	}
 }
 

@@ -12,22 +12,24 @@ import (
 )
 
 type CompanyService struct {
-	repo       *repo.Repository
-	session    *session.Storage
-	txMgr      *repo.TransactionManager
-	maxCompany int64
+	repo           *repo.Repository
+	session        *session.Storage
+	txMgr          *repo.TransactionManager
+	sessionManager *session.SessionManager
+	maxCompany     int64
 }
 
-func NewCompanyService(repo *repo.Repository, session *session.Storage, txMgr *repo.TransactionManager) *CompanyService {
+func NewCompanyService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *CompanyService {
 	maxCompany, err := strconv.ParseInt(os.Getenv("MAX_COMPANY"), 10, 64)
 	if err != nil {
 		panic(err.Error())
 	}
 	return &CompanyService{
-		repo:       repo,
-		session:    session,
-		maxCompany: maxCompany,
-		txMgr:      txMgr,
+		repo:           repo,
+		session:        s,
+		maxCompany:     maxCompany,
+		txMgr:          txMgr,
+		sessionManager: session.NewSessionManager(s),
 	}
 }
 

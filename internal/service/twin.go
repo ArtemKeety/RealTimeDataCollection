@@ -13,15 +13,16 @@ import (
 )
 
 type TwinService struct {
-	repo     *repo.Repository
-	session  *session.Storage
-	txMgr    *repo.TransactionManager
-	maxTwin  int64
-	delCount int64
-	delTime  time.Duration
+	repo           *repo.Repository
+	session        *session.Storage
+	txMgr          *repo.TransactionManager
+	sessionManager *session.SessionManager
+	maxTwin        int64
+	delCount       int64
+	delTime        time.Duration
 }
 
-func NewTwinService(repo *repo.Repository, session *session.Storage, txMgr *repo.TransactionManager) *TwinService {
+func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *TwinService {
 	maxTwin, err := strconv.ParseInt(os.Getenv("MAX_TWIN"), 10, 64)
 	if err != nil {
 		panic(err.Error())
@@ -35,12 +36,13 @@ func NewTwinService(repo *repo.Repository, session *session.Storage, txMgr *repo
 		panic(err.Error())
 	}
 	return &TwinService{
-		repo:     repo,
-		session:  session,
-		txMgr:    txMgr,
-		maxTwin:  maxTwin,
-		delCount: delCount,
-		delTime:  delTime,
+		repo:           repo,
+		session:        s,
+		txMgr:          txMgr,
+		sessionManager: session.NewSessionManager(s),
+		maxTwin:        maxTwin,
+		delCount:       delCount,
+		delTime:        delTime,
 	}
 }
 

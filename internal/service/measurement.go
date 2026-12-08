@@ -10,16 +10,18 @@ import (
 )
 
 type MeasurementService struct {
-	repo    *repo.Repository
-	session *session.Storage
-	txMgr   *repo.TransactionManager
+	repo           *repo.Repository
+	session        *session.Storage
+	txMgr          *repo.TransactionManager
+	sessionManager *session.SessionManager
 }
 
-func NewMeasurementService(repo *repo.Repository, session *session.Storage, txMgr *repo.TransactionManager) *MeasurementService {
+func NewMeasurementService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *MeasurementService {
 	return &MeasurementService{
-		repo:    repo,
-		session: session,
-		txMgr:   txMgr,
+		repo:           repo,
+		session:        s,
+		txMgr:          txMgr,
+		sessionManager: session.NewSessionManager(s),
 	}
 }
 
