@@ -29,7 +29,7 @@ type ApiKeyService struct {
 }
 
 func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *ApiKeyService {
-	maxKey, err := strconv.ParseInt(os.Getenv("MAX_COMPANY"), 10, 64)
+	maxKey, err := strconv.ParseInt(os.Getenv("MAX_API_KEY"), 10, 64)
 	if err != nil {
 		panic(err.Error())
 	}
