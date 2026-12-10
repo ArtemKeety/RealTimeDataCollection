@@ -137,6 +137,10 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 	ttl := 1 * time.Minute
 	key := fmt.Sprintf("profile:%d", id)
 	err = s.manager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) error {
+		_, err := s.sessions.Auth.Check(ctx, oldTokens.RefreshToken)
+		if err != nil {
+			return err
+		}
 		if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
 			return err
 		}
