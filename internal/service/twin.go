@@ -14,7 +14,7 @@ import (
 
 type TwinService struct {
 	repo     *repo.Repository
-	session  *session.Storage
+	store    *session.Storage
 	txMgr    *repo.TransactionManager
 	manager  *session.SessionManager
 	maxTwin  int64
@@ -37,7 +37,7 @@ func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.Trans
 	}
 	return &TwinService{
 		repo:     repo,
-		session:  s,
+		store:    s,
 		txMgr:    txMgr,
 		manager:  manager,
 		maxTwin:  maxTwin,

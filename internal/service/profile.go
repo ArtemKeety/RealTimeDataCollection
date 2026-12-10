@@ -21,7 +21,7 @@ var (
 
 type ProfileService struct {
 	repo         *repo.Repository
-	sessions     *session.Storage
+	store        *session.Storage
 	txMgr        *repo.TransactionManager
 	manager      *session.SessionManager
 	accessTime   time.Duration
@@ -45,7 +45,7 @@ func NewProfileService(repo *repo.Repository, s *session.Storage, txMgr *repo.Tr
 	}
 	return &ProfileService{
 		repo:         repo,
-		sessions:     s,
+		store:        s,
 		txMgr:        txMgr,
 		accessTime:   accessTime,
 		refreshTime:  refreshTime,
@@ -82,7 +82,7 @@ func (s *ProfileService) Registry(ctx context.Context, input *sh.CreateProfile) 
 	if err != nil {
 		return nil, err
 	}
-	if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
+	if err := s.store.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
 		return nil, err
 	}
 	return tokens, err
@@ -112,14 +112,14 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 	if err != nil {
 		return nil, err
 	}
-	if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, user, s.refreshTime); err != nil {
+	if err := s.store.Auth.CreateSession(ctx, tokens.RefreshToken, user, s.refreshTime); err != nil {
 		return nil, err
 	}
 	return tokens, err
 }
 
 func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh.AnswerTokens, error) {
-	id, err := s.sessions.Auth.Check(ctx, oldTokens.RefreshToken)
+	id, err := s.store.Auth.Check(ctx, oldTokens.RefreshToken)
 	if err != nil {
 		return nil, err
 	}
@@ -137,14 +137,14 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 	ttl := 1 * time.Minute
 	key := fmt.Sprintf("profile:%d", id)
 	err = s.manager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) error {
-		_, err := s.sessions.Auth.Check(ctx, oldTokens.RefreshToken)
+		_, err := s.store.Auth.Check(ctx, oldTokens.RefreshToken)
 		if err != nil {
 			return err
 		}
-		if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
+		if err := s.store.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
 			return err
 		}
-		if err := s.sessions.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
+		if err := s.store.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
 			return err
 		}
 		return nil
@@ -164,7 +164,7 @@ func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model
 }
 
 func (s *ProfileService) LogOut(ctx context.Context, oldTokens *sh.Tokens) error {
-	if err := s.sessions.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
+	if err := s.store.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
 		return err
 	}
 	return nil

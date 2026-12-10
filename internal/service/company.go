@@ -12,11 +12,11 @@ import (
 )
 
 type CompanyService struct {
-	repo           *repo.Repository
-	session        *session.Storage
-	txMgr          *repo.TransactionManager
-	manager *session.SessionManager
-	maxCompany     int64
+	repo       *repo.Repository
+	store      *session.Storage
+	txMgr      *repo.TransactionManager
+	manager    *session.SessionManager
+	maxCompany int64
 }
 
 func NewCompanyService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *CompanyService {
@@ -26,7 +26,7 @@ func NewCompanyService(repo *repo.Repository, s *session.Storage, txMgr *repo.Tr
 	}
 	return &CompanyService{
 		repo:       repo,
-		session:    s,
+		store:      s,
 		maxCompany: maxCompany,
 		txMgr:      txMgr,
 		manager:    manager,

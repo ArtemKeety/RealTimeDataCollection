@@ -20,7 +20,7 @@ var (
 
 type ApiKeyService struct {
 	repo     *repo.Repository
-	session  *session.Storage
+	store    *session.Storage
 	txMgr    *repo.TransactionManager
 	manager  *session.SessionManager
 	maxKey   int64
@@ -44,7 +44,7 @@ func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.Transa
 	return &ApiKeyService{
 		maxKey:   maxKey,
 		repo:     r,
-		session:  s,
+		store:    s,
 		txMgr:    txMgr,
 		delCount: delCount,
 		delTime:  delTime,

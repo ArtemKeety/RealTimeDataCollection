@@ -10,16 +10,16 @@ import (
 )
 
 type GranularityService struct {
-	repo           *repo.Repository
-	session        *session.Storage
-	txMgr          *repo.TransactionManager
+	repo    *repo.Repository
+	store   *session.Storage
+	txMgr   *repo.TransactionManager
 	manager *session.SessionManager
 }
 
 func NewGranularityService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *GranularityService {
 	return &GranularityService{
 		repo:    repo,
-		session: s,
+		store:   s,
 		txMgr:   txMgr,
 		manager: manager,
 	}

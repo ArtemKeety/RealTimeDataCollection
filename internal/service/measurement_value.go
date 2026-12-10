@@ -15,16 +15,16 @@ import (
 var ErrEmptyValues = errors.New("measurement values: empty slice")
 
 type MeasurementValueService struct {
-	repo           *repo.Repository
-	session        *session.Storage
-	txMgr          *repo.TransactionManager
+	repo    *repo.Repository
+	store   *session.Storage
+	txMgr   *repo.TransactionManager
 	manager *session.SessionManager
 }
 
 func NewMeasurementValueService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *MeasurementValueService {
 	return &MeasurementValueService{
 		repo:    r,
-		session: s,
+		store:   s,
 		txMgr:   txMgr,
 		manager: manager,
 	}
@@ -47,7 +47,7 @@ func (s *MeasurementValueService) InsertManyFull(ctx context.Context, isAdmin bo
 			Value:         values[i].Value,
 		}
 	}
-	if err := s.session.MeasurementValue.EnqueueBatch(ctx, models); err != nil {
+	if err := s.store.MeasurementValue.EnqueueBatch(ctx, models); err != nil {
 		return err
 	}
 	return nil
@@ -67,7 +67,7 @@ func (s *MeasurementValueService) InsertMany(ctx context.Context, twinID int64, 
 			Value:         values[i].Value,
 		}
 	}
-	if err := s.session.MeasurementValue.EnqueueBatch(ctx, models); err != nil {
+	if err := s.store.MeasurementValue.EnqueueBatch(ctx, models); err != nil {
 		return err
 	}
 	return nil
@@ -81,7 +81,7 @@ func (s *MeasurementValueService) Insert(ctx context.Context, twinID int64, valu
 		Time:          value.Time,
 		Value:         value.Value,
 	}
-	if err := s.session.MeasurementValue.Enqueue(ctx, m); err != nil {
+	if err := s.store.MeasurementValue.Enqueue(ctx, m); err != nil {
 		return err
 	}
 	return nil
@@ -93,14 +93,14 @@ func (s *MeasurementValueService) ProcessBatch(ctx context.Context) error {
 		return err
 	}
 	key := fmt.Sprintf("values:%d:%s", time.Now().Unix(), unique)
-	models, err := s.session.MeasurementValue.ClaimBatch(ctx, key)
+	models, err := s.store.MeasurementValue.ClaimBatch(ctx, key)
 	if err != nil {
 		return err
 	}
 	if err := s.repo.MeasurementValue.Add(ctx, models); err != nil {
 		return err
 	}
-	if err := s.session.MeasurementValue.Ack(ctx, key); err != nil {
+	if err := s.store.MeasurementValue.Ack(ctx, key); err != nil {
 		return err
 	}
 	return nil
