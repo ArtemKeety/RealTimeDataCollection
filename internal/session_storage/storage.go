@@ -16,6 +16,7 @@ type IRateLimitStorage interface {
 type ILockStorage interface {
 	SetLock(ctx context.Context, key string) error
 	Unlock(ctx context.Context, key string)
+	SetLockWithRetry(ctx context.Context, key string) error
 }
 
 type IAuthSession interface {
