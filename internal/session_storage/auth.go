@@ -4,6 +4,7 @@ import (
 	"EnergyProject/internal/model"
 	"EnergyProject/utils"
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -47,6 +48,9 @@ func (s *AuthSession) Check(ctx context.Context, token string) (int64, error) {
 	data, err := s.r.HGetAll(ctx, key).Result()
 	if err != nil {
 		return 0, err
+	}
+	if len(data) == 0 {
+		return 0, fmt.Errorf("not session")
 	}
 	id, err := strconv.ParseInt(data[ID], 10, 64)
 	if err != nil {
