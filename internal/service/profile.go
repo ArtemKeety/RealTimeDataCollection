@@ -118,8 +118,8 @@ func (s *ProfileService) Login(ctx context.Context, input *sh.CreateProfile) (*s
 	return tokens, err
 }
 
-func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerTokens, error) {
-	id, err := s.sessions.Auth.Check(ctx, t.RefreshToken)
+func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh.AnswerTokens, error) {
+	id, err := s.sessions.Auth.Check(ctx, oldTokens.RefreshToken)
 	if err != nil {
 		return nil, err
 	}
@@ -160,8 +160,8 @@ func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model
 	return profiles, nil
 }
 
-func (s *ProfileService) LogOut(ctx context.Context, t *sh.Tokens) error {
-	if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
+func (s *ProfileService) LogOut(ctx context.Context, oldTokens *sh.Tokens) error {
+	if err := s.sessions.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
 		return err
 	}
 	return nil

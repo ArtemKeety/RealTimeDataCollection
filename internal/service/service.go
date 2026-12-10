@@ -12,9 +12,9 @@ type IProfileService interface {
 	Registry(ctx context.Context, profile *sh.CreateProfile) (*sh.AnswerTokens, error)
 	Get(ctx context.Context, id int64) (*model.Profile, error)
 	Login(ctx context.Context, profile *sh.CreateProfile) (*sh.AnswerTokens, error)
-	Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerTokens, error)
+	Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh.AnswerTokens, error)
 	GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error)
-	LogOut(ctx context.Context, t *sh.Tokens) error
+	LogOut(ctx context.Context, oldTokens *sh.Tokens) error
 }
 
 type ICompanyService interface {
