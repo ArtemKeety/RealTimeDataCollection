@@ -22,13 +22,13 @@ type ApiKeyService struct {
 	repo           *repo.Repository
 	session        *session.Storage
 	txMgr          *repo.TransactionManager
-	sessionManager *session.SessionManager
+	manager *session.SessionManager
 	maxKey         int64
 	delCount       int64
 	delTime        time.Duration
 }
 
-func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *ApiKeyService {
+func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *ApiKeyService {
 	maxKey, err := strconv.ParseInt(os.Getenv("MAX_COMPANY"), 10, 64)
 	if err != nil {
 		panic(err.Error())
@@ -42,13 +42,13 @@ func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.Transa
 		panic(err.Error())
 	}
 	return &ApiKeyService{
-		maxKey:         maxKey,
-		repo:           r,
-		session:        s,
-		txMgr:          txMgr,
-		delCount:       delCount,
-		delTime:        delTime,
-		sessionManager: session.NewSessionManager(s),
+		maxKey:   maxKey,
+		repo:     r,
+		session:  s,
+		txMgr:    txMgr,
+		delCount: delCount,
+		delTime:  delTime,
+		manager:  manager,
 	}
 }
 
@@ -128,7 +128,7 @@ func (s *ApiKeyService) Get(ctx context.Context, profileID, ID int64, isAdmin bo
 
 func (s *ApiKeyService) Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error {
 	key := fmt.Sprintf("apiKey:%d", profileID)
-	_, err := s.sessionManager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+	_, err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
 		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
 			ok, err := repo.ApiKey.HasAccess(ctx, profileID, ID)
 			if err != nil {

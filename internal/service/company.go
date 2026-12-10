@@ -15,21 +15,21 @@ type CompanyService struct {
 	repo           *repo.Repository
 	session        *session.Storage
 	txMgr          *repo.TransactionManager
-	sessionManager *session.SessionManager
+	manager *session.SessionManager
 	maxCompany     int64
 }
 
-func NewCompanyService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *CompanyService {
+func NewCompanyService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *CompanyService {
 	maxCompany, err := strconv.ParseInt(os.Getenv("MAX_COMPANY"), 10, 64)
 	if err != nil {
 		panic(err.Error())
 	}
 	return &CompanyService{
-		repo:           repo,
-		session:        s,
-		maxCompany:     maxCompany,
-		txMgr:          txMgr,
-		sessionManager: session.NewSessionManager(s),
+		repo:       repo,
+		session:    s,
+		maxCompany: maxCompany,
+		txMgr:      txMgr,
+		manager:    manager,
 	}
 }
 

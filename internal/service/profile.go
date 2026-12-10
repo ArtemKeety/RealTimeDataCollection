@@ -20,17 +20,17 @@ var (
 )
 
 type ProfileService struct {
-	repo           *repo.Repository
-	sessions       *session.Storage
-	txMgr          *repo.TransactionManager
-	accessTime     time.Duration
-	refreshTime    time.Duration
-	secret         string
-	refreshLimit   int64
-	sessionManager *session.SessionManager
+	repo         *repo.Repository
+	sessions     *session.Storage
+	txMgr        *repo.TransactionManager
+	manager      *session.SessionManager
+	accessTime   time.Duration
+	refreshTime  time.Duration
+	secret       string
+	refreshLimit int64
 }
 
-func NewProfileService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *ProfileService {
+func NewProfileService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *ProfileService {
 	accessTime, err := time.ParseDuration(os.Getenv("ACCESS_TOKEN_TIME"))
 	if err != nil {
 		panic("read from env")
@@ -44,14 +44,14 @@ func NewProfileService(repo *repo.Repository, s *session.Storage, txMgr *repo.Tr
 		panic("read from env")
 	}
 	return &ProfileService{
-		repo:           repo,
-		sessions:       s,
-		txMgr:          txMgr,
-		accessTime:     accessTime,
-		refreshTime:    refreshTime,
-		secret:         os.Getenv("SECRET_KEY"),
-		refreshLimit:   refreshLimit,
-		sessionManager: session.NewSessionManager(s),
+		repo:         repo,
+		sessions:     s,
+		txMgr:        txMgr,
+		accessTime:   accessTime,
+		refreshTime:  refreshTime,
+		secret:       os.Getenv("SECRET_KEY"),
+		refreshLimit: refreshLimit,
+		manager:      manager,
 	}
 }
 
@@ -125,7 +125,7 @@ func (s *ProfileService) Refresh(ctx context.Context, t *sh.Tokens) (*sh.AnswerT
 	}
 	ttl := 1 * time.Minute
 	key := fmt.Sprintf("profile:%d", id)
-	tokens, err := s.sessionManager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) (*sh.AnswerTokens, error) {
+	tokens, err := s.manager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) (*sh.AnswerTokens, error) {
 		profile, err := s.repo.Profile.Get(ctx, id)
 		if err != nil {
 			return nil, err

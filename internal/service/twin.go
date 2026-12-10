@@ -16,13 +16,13 @@ type TwinService struct {
 	repo           *repo.Repository
 	session        *session.Storage
 	txMgr          *repo.TransactionManager
-	sessionManager *session.SessionManager
+	manager *session.SessionManager
 	maxTwin        int64
 	delCount       int64
 	delTime        time.Duration
 }
 
-func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *TwinService {
+func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *TwinService {
 	maxTwin, err := strconv.ParseInt(os.Getenv("MAX_TWIN"), 10, 64)
 	if err != nil {
 		panic(err.Error())
@@ -36,13 +36,13 @@ func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.Trans
 		panic(err.Error())
 	}
 	return &TwinService{
-		repo:           repo,
-		session:        s,
-		txMgr:          txMgr,
-		sessionManager: session.NewSessionManager(s),
-		maxTwin:        maxTwin,
-		delCount:       delCount,
-		delTime:        delTime,
+		repo:     repo,
+		session:  s,
+		txMgr:    txMgr,
+		manager:  manager,
+		maxTwin:  maxTwin,
+		delCount: delCount,
+		delTime:  delTime,
 	}
 }
 
@@ -106,7 +106,7 @@ func (s *TwinService) Get(ctx context.Context, isAdmin bool, profileID, twinID i
 
 func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinID int64) error {
 	key := fmt.Sprintf("twin:%d", profileID)
-	_, err := s.sessionManager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+	_, err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
 		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
 			ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
 			if err != nil {

@@ -74,13 +74,14 @@ type Service struct {
 }
 
 func NewService(r *repo.Repository, s *session.Storage, tr *repo.TransactionManager) *Service {
+	manager := session.NewSessionManager(s)
 	return &Service{
-		Profile:          NewProfileService(r, s, tr),
-		Company:          NewCompanyService(r, s, tr),
-		Twin:             NewTwinService(r, s, tr),
-		Measurement:      NewMeasurementService(r, s, tr),
-		Granularity:      NewGranularityService(r, s, tr),
-		ApiKey:           NewApiKeyService(r, s, tr),
-		MeasurementValue: NewMeasurementValueService(r, s, tr),
+		Profile:          NewProfileService(r, s, tr, manager),
+		Company:          NewCompanyService(r, s, tr, manager),
+		Twin:             NewTwinService(r, s, tr, manager),
+		Measurement:      NewMeasurementService(r, s, tr, manager),
+		Granularity:      NewGranularityService(r, s, tr, manager),
+		ApiKey:           NewApiKeyService(r, s, tr, manager),
+		MeasurementValue: NewMeasurementValueService(r, s, tr, manager),
 	}
 }

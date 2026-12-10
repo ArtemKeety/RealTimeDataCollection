@@ -18,15 +18,15 @@ type MeasurementValueService struct {
 	repo           *repo.Repository
 	session        *session.Storage
 	txMgr          *repo.TransactionManager
-	sessionManager *session.SessionManager
+	manager *session.SessionManager
 }
 
-func NewMeasurementValueService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager) *MeasurementValueService {
+func NewMeasurementValueService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *MeasurementValueService {
 	return &MeasurementValueService{
-		repo:           r,
-		session:        s,
-		txMgr:          txMgr,
-		sessionManager: session.NewSessionManager(s),
+		repo:    r,
+		session: s,
+		txMgr:   txMgr,
+		manager: manager,
 	}
 }
 
