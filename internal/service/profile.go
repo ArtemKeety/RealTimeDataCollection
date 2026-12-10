@@ -123,33 +123,32 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 	if err != nil {
 		return nil, err
 	}
-	ttl := 1 * time.Minute
-	key := fmt.Sprintf("profile:%d", id)
-	tokens, err := s.manager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) (*sh.AnswerTokens, error) {
-		profile, err := s.repo.Profile.Get(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		if profile == nil {
-			return nil, notFound
-		}
-		tokens, err := s.createTokens(profile)
-		if err != nil {
-			return nil, err
-		}
-		if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
-			return nil, err
-		}
-		if err := s.sessions.Auth.Del(ctx, t.RefreshToken); err != nil {
-			return nil, err
-		}
-		return tokens, nil
-	},
-	)
+	profile, err := s.repo.Profile.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return tokens, nil
+	if profile == nil {
+		return nil, notFound
+	}
+	tokens, err := s.createTokens(profile)
+	if err != nil {
+		return nil, err
+	}
+	ttl := 1 * time.Minute
+	key := fmt.Sprintf("profile:%d", id)
+	err = s.manager.WithLimit(ctx, s.refreshLimit, key, ttl, func(ctx context.Context) error {
+		if err := s.sessions.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
+			return err
+		}
+		if err := s.sessions.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return tokens, err
 }
 
 func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error) {
