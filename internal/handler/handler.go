@@ -178,7 +178,7 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 		twin.Get("/:id<int>", h.Twin.Get)
 		twin.Delete("/:id<int>", h.Twin.Delete)
 	}
-	measurement := app.Group("/measurement")
+	measurement := app.Group("/measurement", authMiddleware)
 	{
 		measurement.Get("", h.Measurement.GetAll)
 		measurement.Get("/:id<int>", h.Measurement.Get)

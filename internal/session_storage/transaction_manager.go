@@ -62,7 +62,6 @@ func (s *SessionManager) WithLimit(ctx context.Context, limit int64, key string,
 	if countRequest >= limit {
 		return exceeded
 	}
-
 	if err := fn(ctx); err != nil {
 		return err
 	}
