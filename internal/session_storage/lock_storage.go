@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"time"
+	"uuid"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -26,37 +27,55 @@ func NewLockStorage(r *redis.Client) *LockStorage {
 	}
 }
 
-func (s *LockStorage) SetLockWithRetry(ctx context.Context, key string) error {
-	stepTime := 30 * time.Millisecond
-	deadline := time.Now().Add(500 * time.Millisecond)
+func (s *LockStorage) SetLockWithRetry(ctx context.Context, key string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+
+	ticker := time.NewTicker(30 * time.Millisecond)
+	defer ticker.Stop()
+
 	for {
-		err := s.SetLock(ctx, key)
+		token, err := s.SetLock(ctx, key)
 		if err == nil {
-			return nil
-		}
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return err
+			return token, nil
 		}
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(stepTime):
+			return "", err
+		case <-ticker.C:
 		}
 	}
 }
 
-func (s *LockStorage) SetLock(ctx context.Context, key string) error {
-	acquired, err := s.r.SetNX(ctx, key, struct{}{}, s.lockTime).Result()
+func (s *LockStorage) SetLock(ctx context.Context, key string) (string, error) {
+	token := uuid.New().String()
+	acquired, err := s.r.SetNX(ctx, key, token, s.lockTime).Result()
 	if err != nil && !errors.Is(err, redis.Nil) {
-		return fmt.Errorf("lock is already held for key %q; %w", key, err)
+		return "", fmt.Errorf("lock is already held for key %q; %w", key, err)
 	}
 	if !acquired {
-		return fmt.Errorf("faled to acqureq %v", err)
+		return "", fmt.Errorf("faled to acqureq %v", err)
 	}
-	return nil
+	return token, nil
 }
 
-func (s *LockStorage) Unlock(ctx context.Context, key string) {
-	_, _ = s.r.Del(ctx, key).Result()
+func (s *LockStorage) Unlock(ctx context.Context, key, token string) error {
+	err := s.r.Watch(ctx, func(tx *redis.Tx) error {
+		check, err := tx.Get(ctx, key).Result()
+		if err != nil {
+			return nil
+		}
+		if check != token {
+			return nil
+		}
+		pipe := tx.TxPipeline()
+		pipe.Del(ctx, key)
+		_, err = pipe.Exec(ctx)
+		if err != nil {
+			return err
+		}
+		return nil
+	}, key)
+
+	return err
 }

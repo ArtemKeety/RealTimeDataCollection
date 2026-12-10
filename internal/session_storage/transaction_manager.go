@@ -24,10 +24,11 @@ func NewSessionManager(storage *Storage) *SessionManager {
 func (s *SessionManager) WithLimitResult[T any](ctx context.Context, limit int64, key string, ttl time.Duration, fn func(ctx context.Context) (T, error)) (T, error) {
 	var zero T
 	lockKey := fmt.Sprintf("lock:%s", key)
-	if err := s.storage.Lock.SetLockWithRetry(ctx, lockKey); err != nil {
+	lockToken, err := s.storage.Lock.SetLockWithRetry(ctx, lockKey)
+	if err != nil {
 		return zero, err
 	}
-	defer s.storage.Lock.Unlock(ctx, lockKey)
+	defer s.storage.Lock.Unlock(ctx, lockKey, lockToken)
 	limitKey := fmt.Sprintf("limit:%s", key)
 	countRequest, err := s.storage.Limit.Get(ctx, limitKey)
 	if err != nil {
@@ -48,10 +49,11 @@ func (s *SessionManager) WithLimitResult[T any](ctx context.Context, limit int64
 
 func (s *SessionManager) WithLimit(ctx context.Context, limit int64, key string, ttl time.Duration, fn func(ctx context.Context) error) error {
 	lockKey := fmt.Sprintf("lock:%s", key)
-	if err := s.storage.Lock.SetLockWithRetry(ctx, lockKey); err != nil {
+	lockToken, err := s.storage.Lock.SetLockWithRetry(ctx, lockKey)
+	if err != nil {
 		return err
 	}
-	defer s.storage.Lock.Unlock(ctx, lockKey)
+	defer s.storage.Lock.Unlock(ctx, lockKey, lockToken)
 	limitKey := fmt.Sprintf("limit:%s", key)
 	countRequest, err := s.storage.Limit.Get(ctx, limitKey)
 	if err != nil {
