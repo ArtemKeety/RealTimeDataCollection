@@ -19,13 +19,13 @@ var (
 )
 
 type ApiKeyService struct {
-	repo           *repo.Repository
-	session        *session.Storage
-	txMgr          *repo.TransactionManager
-	manager *session.SessionManager
-	maxKey         int64
-	delCount       int64
-	delTime        time.Duration
+	repo     *repo.Repository
+	session  *session.Storage
+	txMgr    *repo.TransactionManager
+	manager  *session.SessionManager
+	maxKey   int64
+	delCount int64
+	delTime  time.Duration
 }
 
 func NewApiKeyService(r *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *ApiKeyService {
@@ -128,7 +128,7 @@ func (s *ApiKeyService) Get(ctx context.Context, profileID, ID int64, isAdmin bo
 
 func (s *ApiKeyService) Delete(ctx context.Context, profileID, ID int64, isAdmin bool) error {
 	key := fmt.Sprintf("apiKey:%d", profileID)
-	_, err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+	err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) error {
 		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
 			ok, err := repo.ApiKey.HasAccess(ctx, profileID, ID)
 			if err != nil {
@@ -142,7 +142,7 @@ func (s *ApiKeyService) Delete(ctx context.Context, profileID, ID int64, isAdmin
 			}
 			return nil
 		})
-		return nil, err
+		return err
 	})
 	return err
 }

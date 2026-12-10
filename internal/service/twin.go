@@ -13,13 +13,13 @@ import (
 )
 
 type TwinService struct {
-	repo           *repo.Repository
-	session        *session.Storage
-	txMgr          *repo.TransactionManager
-	manager *session.SessionManager
-	maxTwin        int64
-	delCount       int64
-	delTime        time.Duration
+	repo     *repo.Repository
+	session  *session.Storage
+	txMgr    *repo.TransactionManager
+	manager  *session.SessionManager
+	maxTwin  int64
+	delCount int64
+	delTime  time.Duration
 }
 
 func NewTwinService(repo *repo.Repository, s *session.Storage, txMgr *repo.TransactionManager, manager *session.SessionManager) *TwinService {
@@ -106,7 +106,7 @@ func (s *TwinService) Get(ctx context.Context, isAdmin bool, profileID, twinID i
 
 func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinID int64) error {
 	key := fmt.Sprintf("twin:%d", profileID)
-	_, err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) (any, error) {
+	err := s.manager.WithLimit(ctx, s.delCount, key, s.delTime, func(ctx context.Context) error {
 		err := s.txMgr.With(ctx, func(ctx context.Context, repo *repo.Repository) error {
 			ok, err := repo.Twin.ProfileHas(ctx, profileID, twinID)
 			if err != nil {
@@ -120,7 +120,7 @@ func (s *TwinService) Delete(ctx context.Context, isAdmin bool, profileID, twinI
 			}
 			return nil
 		})
-		return nil, err
+		return err
 	})
 	return err
 }
