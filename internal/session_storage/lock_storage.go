@@ -28,21 +28,19 @@ func NewLockStorage(r *redis.Client) *LockStorage {
 }
 
 func (s *LockStorage) SetLockWithRetry(ctx context.Context, key string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
-	defer cancel()
-
-	ticker := time.NewTicker(30 * time.Millisecond)
-	defer ticker.Stop()
-
+	deadline := time.Now().Add(500 * time.Millisecond)
 	for {
 		token, err := s.SetLock(ctx, key)
 		if err == nil {
 			return token, nil
 		}
+		if time.Now().After(deadline) {
+			return "", err
+		}
 		select {
 		case <-ctx.Done():
 			return "", err
-		case <-ticker.C:
+		case <-time.After(30 * time.Millisecond):
 		}
 	}
 }
