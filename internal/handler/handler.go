@@ -204,8 +204,8 @@ func (h *Handler) InitRouter(m *Middleware) (*fiber.App, error) {
 	value := app.Group("/measurement-value")
 	{
 		value.Get("", h.MeasurementValue.Get)
-		value.Post("", h.MeasurementValue.InsertMany, apiKeyMiddleware)
-		value.Post("/admin", h.MeasurementValue.InsertManyFull, authMiddleware)
+		value.Post("", apiKeyMiddleware, h.MeasurementValue.InsertMany)
+		value.Post("/admin", authMiddleware, h.MeasurementValue.InsertManyFull)
 	}
 
 	return app, nil
