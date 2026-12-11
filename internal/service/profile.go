@@ -130,7 +130,7 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 	if profile == nil {
 		return nil, notFound
 	}
-	tokens, err := s.createTokens(profile)
+	newTokens, err := s.createTokens(profile)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +141,7 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 		if err != nil {
 			return err
 		}
-		if err := s.store.Auth.CreateSession(ctx, tokens.RefreshToken, profile, s.refreshTime); err != nil {
+		if err := s.store.Auth.CreateSession(ctx, newTokens.RefreshToken, profile, s.refreshTime); err != nil {
 			return err
 		}
 		if err := s.store.Auth.Del(ctx, oldTokens.RefreshToken); err != nil {
@@ -152,7 +152,7 @@ func (s *ProfileService) Refresh(ctx context.Context, oldTokens *sh.Tokens) (*sh
 	if err != nil {
 		return nil, err
 	}
-	return tokens, err
+	return newTokens, err
 }
 
 func (s *ProfileService) GetAll(ctx context.Context, cursor *sh.Cursor) ([]model.Profile, error) {
