@@ -9,7 +9,7 @@ import (
 )
 
 type IRateLimitStorage interface {
-	Get(ctx context.Context, key string) (int64, error)
+	Get(ctx context.Context, key string) (RateLimitState, error)
 	Inc(ctx context.Context, key string, t time.Duration) error
 }
 

@@ -30,12 +30,12 @@ func (s *SessionManager) WithLimitResult[T any](ctx context.Context, limit int64
 	}
 	defer s.storage.Lock.Unlock(ctx, lockKey, lockToken)
 	limitKey := fmt.Sprintf("limit:%s", key)
-	countRequest, err := s.storage.Limit.Get(ctx, limitKey)
+	state, err := s.storage.Limit.Get(ctx, limitKey)
 	if err != nil {
 		return zero, err
 	}
-	if countRequest >= limit {
-		return zero, exceeded
+	if state.Count >= limit {
+		return zero, fmt.Errorf("rate limit exceeded: maximum of %d requests allowed, retry after %v: %w", limit, state.TTL, exceeded)
 	}
 	result, err := fn(ctx)
 	if err != nil {
@@ -55,12 +55,12 @@ func (s *SessionManager) WithLimit(ctx context.Context, limit int64, key string,
 	}
 	defer s.storage.Lock.Unlock(ctx, lockKey, lockToken)
 	limitKey := fmt.Sprintf("limit:%s", key)
-	countRequest, err := s.storage.Limit.Get(ctx, limitKey)
+	state, err := s.storage.Limit.Get(ctx, limitKey)
 	if err != nil {
 		return err
 	}
-	if countRequest >= limit {
-		return exceeded
+	if state.Count >= limit {
+		return fmt.Errorf("rate limit exceeded: maximum of %d requests allowed, retry after %v: %w", limit, state.TTL, exceeded)
 	}
 	if err := fn(ctx); err != nil {
 		return err
