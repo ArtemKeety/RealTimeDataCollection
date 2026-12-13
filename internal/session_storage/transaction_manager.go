@@ -60,7 +60,7 @@ func (s *SessionManager) WithLimit(ctx context.Context, limit int64, key string,
 		return err
 	}
 	if state.Count >= limit {
-		return fmt.Errorf("rate limit exceeded: maximum of %d requests allowed, retry after %v: %w", limit, state.TTL, exceeded)
+		return fmt.Errorf("maximum of %d requests allowed, retry after %v: %w", limit, state.TTL, exceeded)
 	}
 	if err := fn(ctx); err != nil {
 		return err
